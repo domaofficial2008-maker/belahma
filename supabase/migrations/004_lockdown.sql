@@ -224,7 +224,7 @@ begin
     -- السعر بيتحسب على السيرفر: سعر الصنف + فرق الحجم + أسعار الإضافات من القاعدة
     v_size := 0;
     if coalesce(it->>'size_ar','') <> '' then
-      select coalesce(price,0) into v_size from public.item_sizes
+      select coalesce(price_delta,0) into v_size from public.item_sizes
         where item_id = v_item.id and name_ar = (it->>'size_ar') limit 1;
       v_size := coalesce(v_size, 0);
     end if;
