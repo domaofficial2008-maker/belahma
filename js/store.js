@@ -385,6 +385,113 @@ BELAHMA.store = (function () {
       await req('qr_codes?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
     },
 
+    /* ---------- الفلوس: مصاريف وإيرادات إضافية ---------- */
+    async listExpenses(fromDate) {
+      let q = 'expenses?select=*&order=spent_on.desc,created_at.desc&limit=400';
+      if (fromDate) q += '&spent_on=gte.' + fromDate;
+      const rows = await req(q);
+      return rows.map(r => ({ id: r.id, title: r.title, category: r.category || 'general', amount: Number(r.amount || 0), spentOn: r.spent_on, note: r.note || '', createdAt: r.created_at }));
+    },
+
+    async saveExpense(e) {
+      const body = { title: e.title, category: e.category || 'general', amount: Number(e.amount || 0), spent_on: e.spentOn, note: e.note || '' };
+      const rows = e.id
+        ? await req('expenses?id=eq.' + encodeURIComponent(e.id), { method: 'PATCH', prefer: 'return=representation', body })
+        : await req('expenses', { method: 'POST', prefer: 'return=representation', body });
+      const r = Array.isArray(rows) ? rows[0] : rows;
+      return { id: r.id, title: r.title, category: r.category, amount: Number(r.amount || 0), spentOn: r.spent_on, note: r.note || '' };
+    },
+
+    async deleteExpense(id) {
+      await req('expenses?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+    },
+
+    async listRevenue(fromDate) {
+      let q = 'revenue_entries?select=*&order=received_on.desc,created_at.desc&limit=400';
+      if (fromDate) q += '&received_on=gte.' + fromDate;
+      const rows = await req(q);
+      return rows.map(r => ({ id: r.id, title: r.title, amount: Number(r.amount || 0), method: r.method || 'cash', receivedOn: r.received_on, note: r.note || '' }));
+    },
+
+    async saveRevenue(e) {
+      const body = { title: e.title, amount: Number(e.amount || 0), method: e.method || 'cash', received_on: e.receivedOn, note: e.note || '' };
+      const rows = e.id
+        ? await req('revenue_entries?id=eq.' + encodeURIComponent(e.id), { method: 'PATCH', prefer: 'return=representation', body })
+        : await req('revenue_entries', { method: 'POST', prefer: 'return=representation', body });
+      const r = Array.isArray(rows) ? rows[0] : rows;
+      return { id: r.id, title: r.title, amount: Number(r.amount || 0), method: r.method, receivedOn: r.received_on, note: r.note || '' };
+    },
+
+    async deleteRevenue(id) {
+      await req('revenue_entries?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+    },
+
+    /* ---------- الشركاء ---------- */
+    async listPartners() {
+      const rows = await req('partners?select=*&order=ownership_pct.desc');
+      return rows.map(r => ({ id: r.id, name: r.name, pct: Number(r.ownership_pct || 0), capital: Number(r.capital || 0), notes: r.notes || '' }));
+    },
+
+    async savePartner(p) {
+      const body = { name: p.name, ownership_pct: Number(p.pct || 0), capital: Number(p.capital || 0), notes: p.notes || '' };
+      const rows = p.id
+        ? await req('partners?id=eq.' + encodeURIComponent(p.id), { method: 'PATCH', prefer: 'return=representation', body })
+        : await req('partners', { method: 'POST', prefer: 'return=representation', body });
+      const r = Array.isArray(rows) ? rows[0] : rows;
+      return { id: r.id, name: r.name, pct: Number(r.ownership_pct || 0), capital: Number(r.capital || 0), notes: r.notes || '' };
+    },
+
+    async deletePartner(id) {
+      await req('partners?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+    },
+
+    /* ---------- المخزون والمعدات ---------- */
+    async listInventory() {
+      const rows = await req('inventory?select=*&order=name.asc');
+      return rows.map(r => ({ id: r.id, name: r.name, category: r.category || 'general', qty: Number(r.qty || 0), unit: r.unit || 'كجم',
+        purchasePrice: Number(r.purchase_price || 0), lowAt: Number(r.low_stock_at || 0), notes: r.notes || '', updatedAt: r.updated_at }));
+    },
+
+    async saveInventory(it) {
+      const body = { name: it.name, category: it.category || 'general', qty: Number(it.qty || 0), unit: it.unit || 'كجم',
+        purchase_price: Number(it.purchasePrice || 0), current_value: Number(it.qty || 0) * Number(it.purchasePrice || 0),
+        low_stock_at: Number(it.lowAt || 0), notes: it.notes || '' };
+      const rows = it.id
+        ? await req('inventory?id=eq.' + encodeURIComponent(it.id), { method: 'PATCH', prefer: 'return=representation', body })
+        : await req('inventory', { method: 'POST', prefer: 'return=representation', body });
+      const r = Array.isArray(rows) ? rows[0] : rows;
+      return { id: r.id, name: r.name, category: r.category, qty: Number(r.qty || 0), unit: r.unit, purchasePrice: Number(r.purchase_price || 0), lowAt: Number(r.low_stock_at || 0), notes: r.notes || '' };
+    },
+
+    async setStockQty(id, qty) {
+      await req('inventory?id=eq.' + encodeURIComponent(id), { method: 'PATCH', prefer: 'return=minimal', body: { qty: Number(qty || 0) } });
+    },
+
+    async deleteInventory(id) {
+      await req('inventory?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+    },
+
+    async listEquipment() {
+      const rows = await req('equipment?select=*&order=name.asc');
+      return rows.map(r => ({ id: r.id, name: r.name, qty: Number(r.qty || 1), purchasePrice: Number(r.purchase_price || 0),
+        status: r.maintenance_status || 'ok', notes: r.notes || '', purchasedOn: r.purchased_on }));
+    },
+
+    async saveEquipment(e) {
+      const body = { name: e.name, qty: Number(e.qty || 1), purchase_price: Number(e.purchasePrice || 0),
+        current_value: Number(e.qty || 1) * Number(e.purchasePrice || 0), maintenance_status: e.status || 'ok',
+        notes: e.notes || '', purchased_on: e.purchasedOn || null };
+      const rows = e.id
+        ? await req('equipment?id=eq.' + encodeURIComponent(e.id), { method: 'PATCH', prefer: 'return=representation', body })
+        : await req('equipment', { method: 'POST', prefer: 'return=representation', body });
+      const r = Array.isArray(rows) ? rows[0] : rows;
+      return { id: r.id, name: r.name, qty: Number(r.qty || 1), purchasePrice: Number(r.purchase_price || 0), status: r.maintenance_status || 'ok', notes: r.notes || '', purchasedOn: r.purchased_on };
+    },
+
+    async deleteEquipment(id) {
+      await req('equipment?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+    },
+
     /* polling: بيبلّغ الواجهة لما حاجة تتغير */
     watch() {
       if (pollTimer || state.mode === 'local') return;

@@ -16,7 +16,8 @@ var BELAHMA = window.BELAHMA;
 
   const state = {
     ok: false, view: 'overview', menu: null, pin: '', err: '',
-    range: 'today', orders: [], qrList: [], busy: false, draft: null, hueCol: false
+    range: 'today', orders: [], qrList: [], busy: false, draft: null, hueCol: false,
+    money: { expenses: [], revenue: [] }, partners: [], stock: { inventory: [], equipment: [] }
   };
 
   /* ---------- جلسة ---------- */
@@ -287,9 +288,9 @@ var BELAHMA = window.BELAHMA;
     { id: 'identity', label: 'هوية المطعم', ico: '🏷️' },
     { id: 'menu', label: 'المنيو', ico: '🍽️' },
     { id: 'qr', label: 'QR الترابيزات', ico: '🔳' },
-    { id: 'finance', label: 'الفلوس', ico: '💰', soon: true },
-    { id: 'partners', label: 'الشركاء', ico: '🤝', soon: true },
-    { id: 'stock', label: 'المخزون والمعدات', ico: '📦', soon: true }
+    { id: 'finance', label: 'الفلوس', ico: '💰' },
+    { id: 'partners', label: 'الشركاء', ico: '🤝' },
+    { id: 'stock', label: 'المخزون والمعدات', ico: '📦' }
   ];
 
   function renderShell() {
@@ -333,6 +334,12 @@ var BELAHMA = window.BELAHMA;
       if (!state.qrList) state.qrList = await BELAHMA.store.listQr();
       host.innerHTML = BELAHMA.adminQr.render(state);
       BELAHMA.adminQr.after(host, state);
+    } else if (state.view === 'finance' && BELAHMA.adminMoney) {
+      host.innerHTML = BELAHMA.adminMoney.render(state);
+    } else if (state.view === 'partners' && BELAHMA.adminPartners) {
+      host.innerHTML = BELAHMA.adminPartners.render(state);
+    } else if (state.view === 'stock' && BELAHMA.adminStock) {
+      host.innerHTML = BELAHMA.adminStock.render(state);
     }
   }
 
@@ -370,14 +377,18 @@ var BELAHMA = window.BELAHMA;
   /* ---------- أحداث ---------- */
   function bind() {
     const SUB_API = () => ({ render, renderView, toast, openModal, closeModal });
+    const routeModules = e => {
+      const api = SUB_API();
+      return ['adminMenu', 'adminQr', 'adminMoney', 'adminPartners', 'adminStock']
+        .some(k => BELAHMA[k] && BELAHMA[k].onClick && BELAHMA[k].onClick(e, state, api));
+    };
 
     document.addEventListener('click', async e => {
       const el = e.target.closest('[data-key],[data-view],[data-act],[data-range],[data-close]');
       touch();
       if (!el) {
-        // أزرار المنيو والـ QR (تعديل/حذف/سحب/حفظ) مالهاش data-act — لازم توصل للموديولات
-        if (BELAHMA.adminMenu && BELAHMA.adminMenu.onClick && BELAHMA.adminMenu.onClick(e, state, SUB_API())) return;
-        if (BELAHMA.adminQr && BELAHMA.adminQr.onClick && BELAHMA.adminQr.onClick(e, state, SUB_API())) return;
+        // أزرار المنيو والـ QR والفلوس (تعديل/حذف/سحب/حفظ) مالهاش data-act — لازم توصل للموديولات
+        if (routeModules(e)) return;
         return;
       }
       const d = el.dataset;
@@ -393,17 +404,17 @@ var BELAHMA = window.BELAHMA;
         state.view = d.view;
         $('#side').classList.remove('open');
         render();
-        if (state.view === 'overview') { await loadOrders(); renderView(); }
+        await loadForView();
+        renderView();
         return;
       }
-      if (d.range) { state.range = d.range; await loadOrders(); renderView(); return; }
+      if (d.range) { state.range = d.range; await loadForView(); renderView(); return; }
       if (d.act === 'logout') { logout(); return; }
       if (d.act === 'burger') { $('#side').classList.toggle('open'); return; }
-      if (d.act === 'reload') { await loadOrders(); renderView(); toast('اتحدّث'); return; }
+      if (d.act === 'reload') { await loadForView(); renderView(); toast('اتحدّث'); return; }
       if (d.act === 'saveidentity') { await saveIdentity(); renderView(); return; }
       if (d.act === 'savepins') { await savePins(); return; }
-      if (BELAHMA.adminMenu && BELAHMA.adminMenu.onClick && BELAHMA.adminMenu.onClick(e, state, SUB_API())) return;
-      if (BELAHMA.adminQr && BELAHMA.adminQr.onClick && BELAHMA.adminQr.onClick(e, state, SUB_API())) return;
+      if (routeModules(e)) return;
     });
 
     document.addEventListener('change', async e => {
@@ -440,6 +451,16 @@ var BELAHMA = window.BELAHMA;
     BELAHMA.store.subscribe(() => { if (state.ok && state.view === 'overview') { loadOrders().then(renderView); } });
   }
 
-  BELAHMA.admin = { state, render, renderView, toast, openModal, closeModal, loadOrders };
+  async function loadForView() {
+    const v = state.view;
+    try {
+      if (v === 'overview' || v === 'finance' || v === 'partners') await loadOrders();
+      if ((v === 'finance' || v === 'partners') && BELAHMA.adminMoney) await BELAHMA.adminMoney.load(state);
+      if (v === 'partners' && BELAHMA.adminPartners) await BELAHMA.adminPartners.load(state);
+      if (v === 'stock' && BELAHMA.adminStock) await BELAHMA.adminStock.load(state);
+    } catch (err) { console.error(err); toast('مشكلة في تحميل البيانات'); }
+  }
+
+  BELAHMA.admin = { state, render, renderView, toast, openModal, closeModal, loadOrders, rangeStart, loadForView };
   document.addEventListener('DOMContentLoaded', init);
 })();
