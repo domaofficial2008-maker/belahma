@@ -1,0 +1,137 @@
+/* =====================================================================
+   i18n — كل نصوص الواجهة عربي/إنجليزي. العربية أساسي.
+   ===================================================================== */
+window.BELAHMA = window.BELAHMA || {};
+var BELAHMA = window.BELAHMA;
+
+BELAHMA.i18n = (function () {
+  const dict = {
+    ar: {
+      dir: 'rtl', lang: 'ar',
+      loading: 'بنجهّز الفحم…',
+      slogan: 'من عالم الفحم',
+      explore: 'اتفرج على المنيو',
+      menu: 'المنيو',
+      search: 'دوّر على أكلة…',
+      searchEmpty: 'مفيش حاجة بالاسم ده',
+      cart: 'السلة',
+      emptyCart: 'السلة فاضية لسه',
+      open: 'مفتوح دلوقتي',
+      closed: 'مقفول دلوقتي',
+      closesAt: 'بيقفل {t}',
+      opensAt: 'بيفتح {t}',
+      items: '{n} صنف',
+      available: 'متاح',
+      soldOut: 'خلص النهاردة',
+      add: 'أضف',
+      added: 'اتضاف للسلة',
+      qty: 'الكمية',
+      bestSeller: 'الأكثر طلبًا',
+      isNew: 'جديد',
+      special: 'طبق الشيف',
+      offer: 'عرض',
+      size: 'الحجم',
+      extras: 'إضافات',
+      notes: 'ملاحظات',
+      notesPlaceholder: 'مثلاً: من غير شطة، زيادة أرز…',
+      subtotal: 'المجموع',
+      delivery: 'التوصيل',
+      total: 'الإجمالي',
+      table: 'ترابيزة',
+      takeaway: 'تيك أواي',
+      sendOrder: 'ابعت الطلب',
+      sending: 'بنبعت…',
+      orderSent: 'طلبك وصل للمطبخ',
+      orderSentBody: 'هنبدأ نحضّره حالاً. رقم طلبك',
+      done: 'تمام',
+      close: 'اقفل',
+      off: 'مفيش اتصال — منيو محفوظ',
+      retry: 'جرّب تاني',
+      orderFailed: 'الطلب مابعتش. اتأكد من النت وجرّب تاني.',
+      egp: 'ج.م',
+      from: 'يبدأ من',
+      discount: 'خصم {n}%',
+      prepTime: '{n} دقيقة',
+      kcal: '{n} كالوري',
+      langSwitch: 'EN',
+      backToMenu: 'رجوع للمنيو',
+      reduceMotion: 'تقليل الحركة'
+    },
+    en: {
+      dir: 'ltr', lang: 'en',
+      loading: 'Warming the charcoal…',
+      slogan: 'From the World of Charcoal',
+      explore: 'Explore our menu',
+      menu: 'Menu',
+      search: 'Search the menu…',
+      searchEmpty: 'Nothing matches that',
+      cart: 'Cart',
+      emptyCart: 'Your cart is empty',
+      open: 'Open now',
+      closed: 'Closed now',
+      closesAt: 'Closes {t}',
+      opensAt: 'Opens {t}',
+      items: '{n} items',
+      available: 'Available',
+      soldOut: 'Sold out today',
+      add: 'Add',
+      added: 'Added to cart',
+      qty: 'Qty',
+      bestSeller: 'Best seller',
+      isNew: 'New',
+      special: "Chef's pick",
+      offer: 'Offer',
+      size: 'Size',
+      extras: 'Extras',
+      notes: 'Notes',
+      notesPlaceholder: 'e.g. no chili, extra rice…',
+      subtotal: 'Subtotal',
+      delivery: 'Delivery',
+      total: 'Total',
+      table: 'Table',
+      takeaway: 'Takeaway',
+      sendOrder: 'Send order',
+      sending: 'Sending…',
+      orderSent: 'Your order reached the kitchen',
+      orderSentBody: 'We are on it. Your order number is',
+      done: 'Done',
+      close: 'Close',
+      off: 'Offline — saved menu',
+      retry: 'Retry',
+      orderFailed: "The order didn't send. Check your connection and try again.",
+      egp: 'EGP',
+      from: 'From',
+      discount: '{n}% off',
+      prepTime: '{n} min',
+      kcal: '{n} kcal',
+      langSwitch: 'ع',
+      backToMenu: 'Back to menu',
+      reduceMotion: 'Reduce motion'
+    }
+  };
+  let lang = localStorage.getItem('belahma.lang') || BELAHMA.config.defaultLang;
+  if (!dict[lang]) lang = 'ar';
+  const subs = new Set();
+
+  function t(key, vars) {
+    let s = (dict[lang] && dict[lang][key]) || (dict.ar[key]) || key;
+    if (vars) Object.keys(vars).forEach(k => { s = s.replace('{' + k + '}', vars[k]); });
+    return s;
+  }
+  function set(next) {
+    if (!dict[next]) return;
+    lang = next;
+    try { localStorage.setItem('belahma.lang', next); } catch (e) {}
+    apply();
+    subs.forEach(fn => { try { fn(lang); } catch (e) {} });
+  }
+  function apply() {
+    const d = dict[lang];
+    document.documentElement.lang = d.lang;
+    document.documentElement.dir = d.dir;
+  }
+  function pick(obj, base) { return obj ? (obj[base + '_' + lang] || obj[base + '_ar'] || obj[base + '_en'] || '') : ''; }
+
+  return { t, set, apply, pick, get lang() { return lang; }, get other() { return lang === 'ar' ? 'en' : 'ar'; },
+    subscribe(fn) { subs.add(fn); return () => subs.delete(fn); } };
+})();
