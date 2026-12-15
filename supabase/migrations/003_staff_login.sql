@@ -40,6 +40,10 @@ begin
     return jsonb_build_object('ok', false, 'error', 'الاسم أو الباسورد غلط');
   end if;
 
+  -- وردية اتنسي فيها الخروج من أكتر من ١٤ ساعة بتتقفل تلقائيًا
+  update public.staff_shifts set ended_at = started_at + interval '14 hours'
+    where staff_id = s.id and ended_at is null and started_at < now() - interval '14 hours';
+
   select * into sh from public.staff_shifts
     where staff_id = s.id and ended_at is null order by started_at desc limit 1;
   if sh.id is null then
@@ -135,6 +139,17 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- 7ب) المدير يقفل وردية نسيها الطباخ (بباسورد الإدارة)
+create or replace function public.staff_admin_close(p_pin text, p_shift_id uuid)
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.check_pin('admin', p_pin) then
+    return jsonb_build_object('ok', false, 'error', 'باسورد الإدارة غلط');
+  end if;
+  update public.staff_shifts set ended_at = now() where id = p_shift_id and ended_at is null;
+  return jsonb_build_object('ok', true);
+end $$;
+
 -- 8) سجل الورديات (بباسورد الإدارة)
 create or replace function public.staff_admin_shifts(p_pin text, p_days int default 14)
 returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
@@ -159,6 +174,7 @@ grant execute on function public.staff_logout(uuid)                             
 grant execute on function public.staff_admin_list(text)                                 to anon, authenticated;
 grant execute on function public.staff_admin_save(text, uuid, text, text, text, boolean) to anon, authenticated;
 grant execute on function public.staff_admin_delete(text, uuid)                         to anon, authenticated;
+grant execute on function public.staff_admin_close(text, uuid)                          to anon, authenticated;
 grant execute on function public.staff_admin_shifts(text, int)                          to anon, authenticated;
 
 -- 10) تحديث كاش الـAPI
