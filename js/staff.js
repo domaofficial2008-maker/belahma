@@ -60,14 +60,17 @@ var BELAHMA = window.BELAHMA;
   }
   function startSession(login) {
     const s = { at: Date.now(), born: Date.now(), staff_id: login.staff_id, name: login.name,
-      role: login.role || 'cook', shift_id: login.shift_id, shift_start: new Date(login.started_at).getTime() };
+      role: login.role || 'cook', shift_id: login.shift_id, token: login.token,
+      shift_start: new Date(login.started_at).getTime() };
     try { sessionStorage.setItem(SESSION, JSON.stringify(s)); } catch (e) {}
+    BELAHMA.store.setStaffToken(login.token);
   }
   function endSession(silent) {
     const s = readSession();
-    if (s && s.shift_id && !silent) {
-      try { BELAHMA.store.staffLogout(s.shift_id); } catch (e) {}
+    if (s && s.token && !silent) {
+      try { BELAHMA.store.staffLogout(s.token); } catch (e) {}
     }
+    BELAHMA.store.setStaffToken('');
     try { sessionStorage.removeItem(SESSION); } catch (e) {}
     state.ok = false; state.staffName = ''; state.shiftId = ''; state.pass = '';
     render();
@@ -336,7 +339,11 @@ var BELAHMA = window.BELAHMA;
     bind();
     const sess = readSession();
     state.ok = !!sess;
-    if (sess) { state.staffName = sess.name || ''; state.shiftId = sess.shift_id || ''; state.shiftStart = sess.shift_start || Date.now(); state.staffRole = sess.role || 'cook'; }
+    if (sess) {
+      state.staffName = sess.name || ''; state.shiftId = sess.shift_id || '';
+      state.shiftStart = sess.shift_start || Date.now(); state.staffRole = sess.role || 'cook';
+      BELAHMA.store.setStaffToken(sess.token || '');
+    }
     render();
     if (state.ok) {
       const menu = await BELAHMA.store.getMenu();

@@ -35,7 +35,7 @@ var BELAHMA = window.BELAHMA;
     try { sessionStorage.setItem(SESSION, JSON.stringify(s)); } catch (e) {}
   }
   function login(pin) { try { sessionStorage.setItem(SESSION, JSON.stringify({ at: Date.now(), born: Date.now(), pin: pin || '' })); } catch (e) {} }
-  function logout() { try { sessionStorage.removeItem(SESSION); } catch (e) {} state.ok = false; render(); }
+  function logout() { try { sessionStorage.removeItem(SESSION); } catch (e) {} BELAHMA.store.setAdminPin(''); state.adminPin = ''; state.ok = false; render(); }
 
   function toast(msg) {
     const el = $('#toast'); if (!el) return;
@@ -275,8 +275,13 @@ var BELAHMA = window.BELAHMA;
     const a = ($('#newadminpin') || {}).value || '';
     const s = ($('#newstaffpin') || {}).value || '';
     try {
-      if (a) { if (!/^\d{4}$/.test(a)) return toast('باسورد الإدارة لازم ٤ أرقام'); await BELAHMA.store.setPin('admin', a); }
-      if (s) { if (!/^\d{4}$/.test(s)) return toast('باسورد العاملين لازم ٤ أرقام'); await BELAHMA.store.setPin('staff', s); }
+      if (a) {
+        if (!/^\d{4,}$/.test(a)) return toast('باسورد الإدارة ٤ أرقام على الأقل');
+        await BELAHMA.store.setPin(state.adminPin, 'admin', a);
+        state.adminPin = a; BELAHMA.store.setAdminPin(a);
+        try { sessionStorage.setItem(SESSION, JSON.stringify({ at: Date.now(), born: Date.now(), pin: a })); } catch (e) {}
+      }
+      if (s) { if (!/^\d{4,}$/.test(s)) return toast('باسورد العاملين ٤ أرقام على الأقل'); await BELAHMA.store.setPin(state.adminPin, 'staff', s); }
       toast(a || s ? 'الباسوردات اتغيّرت' : 'مفيش تغيير');
       render();
     } catch (e) { toast('فشل: ' + e.message); }
@@ -373,7 +378,11 @@ var BELAHMA = window.BELAHMA;
     state.err = '';
     try {
       const ok = await BELAHMA.store.checkPin('admin', state.pin);
-      if (ok) { login(state.pin); state.adminPin = state.pin; state.ok = true; state.pin = ''; await boot(); }
+      if (ok) {
+        login(state.pin); state.adminPin = state.pin;
+        BELAHMA.store.setAdminPin(state.pin);
+        state.ok = true; state.pin = ''; await boot();
+      }
       else { state.err = 'الباسورد غلط'; state.pin = ''; render(); }
     } catch (e) { state.err = 'مفيش اتصال بالسيرفر'; state.pin = ''; render(); }
   }
@@ -452,6 +461,7 @@ var BELAHMA = window.BELAHMA;
     const sess = readSession();
     state.ok = !!sess;
     state.adminPin = (sess && sess.pin) || '';
+    BELAHMA.store.setAdminPin(state.adminPin);
     render();
     if (state.ok) await boot();
     BELAHMA.store.subscribe(() => { if (state.ok && state.view === 'overview') { loadOrders().then(renderView); } });
