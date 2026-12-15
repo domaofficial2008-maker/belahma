@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08070a">
+<title>بلحمة · كود 003 — دخول الطباخين</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --coal:#08070a; --coal2:#0e0c11; --coal3:#151119; --line:rgba(255,255,255,.10);
+  --ink:#f7f1ea; --muted:#b3a79d; --ember:#ff4d1a; --flame:#ff8c1a; --gold:#ffd166;
+  --font-ar:"SF Arabic","Geeza Pro","Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  background:
+    radial-gradient(90% 45% at 50% -8%, rgba(255,77,26,.22), transparent 70%),
+    radial-gradient(70% 40% at 85% 8%, rgba(255,176,32,.10), transparent 70%),
+    var(--coal);
+  color:var(--ink); font-family:var(--font-ar); font-size:16px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  padding:18px 14px 34px; min-height:100vh;
+}
+.wrap{max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin:6px 0 18px}
+.logo{
+  width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;
+  background:linear-gradient(150deg,#ff8c1a,#ff4d1a);
+  box-shadow:0 14px 34px -14px rgba(255,106,0,.9);
+  flex:0 0 auto;
+}
+h1{font-size:20px;margin:0;font-weight:800;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:13.5px;margin-top:2px}
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
+  border:1px solid var(--line); border-radius:22px; padding:16px; margin-bottom:14px;
+  box-shadow:0 24px 60px -34px rgba(0,0,0,.95);
+}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.num{
+  flex:0 0 auto;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+  background:rgba(255,140,26,.16);color:var(--gold);font-weight:800;font-size:14px;margin-top:2px;
+}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  padding:17px 18px;border:0;border-radius:18px;font-family:inherit;font-size:17px;font-weight:800;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:center;
+}
+.btn-copy{
+  background:linear-gradient(135deg,#ffb020,#ff4d1a);color:#180a03;
+  box-shadow:0 18px 40px -18px rgba(255,106,0,.95);
+}
+.btn-copy:active{transform:translateY(1px)}
+.btn-supabase{
+  background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line);
+  margin-top:10px;font-size:16px;
+}
+.btn-supabase:active{background:rgba(255,255,255,.1)}
+textarea{
+  width:100%;min-height:280px;resize:vertical;margin-top:14px;
+  background:#0a0810;color:#e9e2da;border:1px solid var(--line);border-radius:16px;
+  padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12.5px;line-height:1.5;direction:ltr;text-align:left;white-space:pre;
+  -webkit-text-size-adjust:100%;
+}
+textarea:focus{outline:2px solid rgba(255,140,26,.5);outline-offset:2px}
+.hint{color:var(--muted);font-size:13px;margin-top:10px}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+  background:#1d1822;color:var(--ink);border:1px solid var(--line);
+  padding:12px 20px;border-radius:999px;font-size:14.5px;font-weight:700;
+  opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
+  box-shadow:0 20px 40px -18px rgba(0,0,0,.9);z-index:9;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{color:#ffb4a8}
+footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+footer a{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🔥</div>
+    <div>
+      <h1>كود 003 — دخول الطباخين</h1>
+      <div class="sub">بلحمة · من عالم الفحم</div>
+    </div>
+  </header>
+
+  <div class="card">
+    <ul class="steps">
+      <li><span class="num">١</span><span>دوس <b>انسخ الكود</b> تحت.</span></li>
+      <li><span class="num">٢</span><span>دوس <b>افتح سوبابيز</b>، هيفتحلك SQL Editor على مشروعك.</span></li>
+      <li><span class="num">٣</span><span>دوس <b>New query</b>، والصق الكود (ضغطة طويلة ← Paste)، وبعدين <b>Run</b>.</span></li>
+      <li><span class="num">٤</span><span>لما يطلع <b>Success</b> يبقى خلص. الكود آمن لو اتشغّل أكتر من مرة.</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <button class="btn btn-copy" id="copyBtn" type="button">📋 انسخ الكود</button>
+    <a class="btn btn-supabase" href="https://supabase.com/dashboard/project/rkjfxxgvvhlsvpmccyxl/sql/new" target="_blank" rel="noopener">🔗 افتح سوبابيز</a>
+    <textarea id="sqlBox" readonly spellcheck="false" aria-label="كود 003 كامل">-- =====================================================================
+-- 003_staff_login.sql — دخول الطباخين باسم مستخدم وباسورد + ورديات
+-- شغّله مرة واحدة في Supabase → SQL Editor → New query → Run
+-- آمن إنه يتشغّل أكتر من مرة.
+-- =====================================================================
+create extension if not exists pgcrypto;
+
+-- 1) أعمدة الدخول على جدول staff
+alter table public.staff add column if not exists username      text;
+alter table public.staff add column if not exists password_hash text;
+alter table public.staff add column if not exists role          text not null default 'cook';
+alter table public.staff add column if not exists last_login_at timestamptz;
+create unique index if not exists staff_username_key on public.staff (lower(username));
+
+-- 2) جدول الورديات (كل دخول = وردية، والخروج بيقفلها)
+create table if not exists public.staff_shifts (
+  id         uuid primary key default gen_random_uuid(),
+  staff_id   uuid not null references public.staff(id) on delete cascade,
+  started_at timestamptz not null default now(),
+  ended_at   timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists staff_shifts_staff_idx on public.staff_shifts (staff_id, started_at desc);
+alter table public.staff_shifts enable row level security;
+revoke all on public.staff_shifts from anon, authenticated;
+
+-- 3) تسجيل دخول الطباخ: بيتحقق من الباسورد المشفّر ويفتح وردية
+create or replace function public.staff_login(p_username text, p_password text)
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare s public.staff; sh public.staff_shifts;
+begin
+  select * into s from public.staff where lower(username) = lower(btrim(p_username)) limit 1;
+  if s.id is null or s.password_hash is null then
+    return jsonb_build_object('ok', false, 'error', 'الاسم أو الباسورد غلط');
+  end if;
+  if s.active is not true then
+    return jsonb_build_object('ok', false, 'error', 'الحساب موقوف — كلم المدير');
+  end if;
+  if s.password_hash &lt;&gt; crypt(p_password, s.password_hash) then
+    return jsonb_build_object('ok', false, 'error', 'الاسم أو الباسورد غلط');
+  end if;
+
+  select * into sh from public.staff_shifts
+    where staff_id = s.id and ended_at is null order by started_at desc limit 1;
+  if sh.id is null then
+    insert into public.staff_shifts (staff_id) values (s.id) returning * into sh;
+  end if;
+  update public.staff set last_login_at = now() where id = s.id;
+
+  return jsonb_build_object('ok', true, 'staff_id', s.id, 'name', s.name, 'role', s.role,
+    'shift_id', sh.id, 'started_at', sh.started_at);
+end $$;
+
+-- 4) خروج الطباخ: بيقفل الوردية
+create or replace function public.staff_logout(p_shift_id uuid)
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  update public.staff_shifts set ended_at = now() where id = p_shift_id and ended_at is null;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 5) قايمة الطباخين + مين في الشغل دلوقتي (بباسورد الإدارة)
+create or replace function public.staff_admin_list(p_pin text)
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.check_pin('admin', p_pin) then
+    return jsonb_build_object('ok', false, 'error', 'باسورد الإدارة غلط');
+  end if;
+  return jsonb_build_object('ok', true, 'staff', coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', s.id, 'name', s.name, 'username', s.username, 'role', s.role,
+      'active', s.active, 'phone', s.phone, 'last_login_at', s.last_login_at,
+      'shift_id', o.id, 'shift_started_at', o.started_at
+    ) order by s.created_at)
+    from public.staff s
+    left join lateral (
+      select id, started_at from public.staff_shifts
+        where staff_id = s.id and ended_at is null order by started_at desc limit 1
+    ) o on true
+  ), '[]'::jsonb));
+end $$;
+
+-- 6) إضافة أو تعديل طباخ (الباسورد بيتخزن مشفّر bcrypt، ومش بيترجع أبدًا)
+create or replace function public.staff_admin_save(
+  p_pin text, p_id uuid, p_name text, p_username text, p_password text, p_active boolean)
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare s public.staff; uid uuid;
+begin
+  if not public.check_pin('admin', p_pin) then
+    return jsonb_build_object('ok', false, 'error', 'باسورد الإدارة غلط');
+  end if;
+  if coalesce(btrim(p_name), '') = '' then
+    return jsonb_build_object('ok', false, 'error', 'اكتب اسم الطباخ');
+  end if;
+  if coalesce(btrim(p_username), '') = '' then
+    return jsonb_build_object('ok', false, 'error', 'اكتب اسم المستخدم');
+  end if;
+  if p_password is not null and length(p_password) &gt; 0 and length(p_password) &lt; 4 then
+    return jsonb_build_object('ok', false, 'error', 'الباسورد ٤ حروف على الأقل');
+  end if;
+
+  if p_id is null then
+    if p_password is null or length(p_password) = 0 then
+      return jsonb_build_object('ok', false, 'error', 'اكتب باسورد للطباخ الجديد');
+    end if;
+    insert into public.staff (name, username, password_hash, active, role)
+    values (btrim(p_name), lower(btrim(p_username)), crypt(p_password, gen_salt('bf')), coalesce(p_active, true), 'cook')
+    returning id into uid;
+  else
+    update public.staff set
+      name = btrim(p_name),
+      username = lower(btrim(p_username)),
+      active = coalesce(p_active, true),
+      password_hash = case when p_password is null or length(p_password) = 0 then password_hash
+                           else crypt(p_password, gen_salt('bf')) end
+    where id = p_id returning id into uid;
+    if uid is null then return jsonb_build_object('ok', false, 'error', 'الطباخ مش موجود'); end if;
+  end if;
+
+  select * into s from public.staff where id = uid;
+  return jsonb_build_object('ok', true, 'staff', jsonb_build_object(
+    'id', s.id, 'name', s.name, 'username', s.username, 'active', s.active, 'role', s.role));
+exception when unique_violation then
+  return jsonb_build_object('ok', false, 'error', 'اسم المستخدم ده متاخد — اختار غيره');
+end $$;
+
+-- 7) حذف طباخ (بيمسح وردياته معاه)
+create or replace function public.staff_admin_delete(p_pin text, p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.check_pin('admin', p_pin) then
+    return jsonb_build_object('ok', false, 'error', 'باسورد الإدارة غلط');
+  end if;
+  delete from public.staff where id = p_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 8) سجل الورديات (بباسورد الإدارة)
+create or replace function public.staff_admin_shifts(p_pin text, p_days int default 14)
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.check_pin('admin', p_pin) then
+    return jsonb_build_object('ok', false, 'error', 'باسورد الإدارة غلط');
+  end if;
+  return jsonb_build_object('ok', true, 'shifts', coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', sh.id, 'staff_id', sh.staff_id, 'name', s.name,
+      'started_at', sh.started_at, 'ended_at', sh.ended_at,
+      'minutes', round(extract(epoch from (coalesce(sh.ended_at, now()) - sh.started_at)) / 60)
+    ) order by sh.started_at desc)
+    from public.staff_shifts sh join public.staff s on s.id = sh.staff_id
+    where sh.started_at &gt;= now() - (greatest(coalesce(p_days, 14), 1) || ' days')::interval
+  ), '[]'::jsonb));
+end $$;
+
+-- 9) صلاحيات النداء للواجهة (الدوال نفسها محمية بالباسورد/التشفير)
+grant execute on function public.staff_login(text, text)                                to anon, authenticated;
+grant execute on function public.staff_logout(uuid)                                     to anon, authenticated;
+grant execute on function public.staff_admin_list(text)                                 to anon, authenticated;
+grant execute on function public.staff_admin_save(text, uuid, text, text, text, boolean) to anon, authenticated;
+grant execute on function public.staff_admin_delete(text, uuid)                         to anon, authenticated;
+grant execute on function public.staff_admin_shifts(text, int)                          to anon, authenticated;
+
+-- 10) تحديث كاش الـAPI
+notify pgrst, 'reload schema';
+</textarea>
+    <p class="hint">الكود كامل جوه الصندوق. لو زر النسخ مش اشتغل، اضغط جوه الصندوق واختار الكل ثم انسخ.</p>
+  </div>
+
+  <footer>belahma · <a href="./index.html">المنيو</a> · <a href="./admin.html">لوحة الإدارة</a> · <a href="./staff.html">شاشة المطبخ</a></footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  var box = document.getElementById('sqlBox');
+  var toast = document.getElementById('toast');
+  var t;
+  function say(msg, isErr){
+    toast.textContent = msg;
+    toast.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(t);
+    t = setTimeout(function(){ toast.className = 'toast'; }, 2600);
+  }
+  function legacyCopy(){
+    try{
+      box.removeAttribute('readonly');
+      box.focus();
+      box.select();
+      box.setSelectionRange(0, box.value.length);
+      var ok = document.execCommand('copy');
+      box.setAttribute('readonly','readonly');
+      window.getSelection && window.getSelection().removeAllRanges();
+      return ok;
+    }catch(e){ return false; }
+  }
+  document.getElementById('copyBtn').addEventListener('click', function(){
+    var text = box.value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){
+        say('اتنسخ ✅ اعمله لصق في سوبابيز');
+      }).catch(function(){
+        say(legacyCopy() ? 'اتنسخ ✅ اعمله لصق في سوبابيز' : 'مقدرتش أنسخ، اضغط جوه الصندوق وانسخ يدوي', !legacyCopy());
+      });
+    } else {
+      say(legacyCopy() ? 'اتنسخ ✅ اعمله لصق في سوبابيز' : 'مقدرتش أنسخ، اضغط جوه الصندوق وانسخ يدوي', true);
+    }
+  });
+})();
+</script>
+</body>
+</html>
