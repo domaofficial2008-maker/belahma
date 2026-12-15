@@ -39,7 +39,8 @@ var BELAHMA = window.BELAHMA;
     ok: false, orders: [], tab: 'new', view: 'orders', settings: null,
     requests: [], reqSel: {}, reqQty: '', reqNote: '', reqCustom: '',
     sound: localStorage.getItem('belahma.staff.sound') !== 'off',
-    sig: '', count: 0, lastPin: '', err: '', loading: true
+    sig: '', count: 0, err: '', loading: true,
+    user: '', pass: '', staffName: '', shiftId: '', shiftStart: 0, staffRole: '', busy: false
   };
 
   /* ---------- جلسة ---------- */
@@ -57,13 +58,19 @@ var BELAHMA = window.BELAHMA;
     s.at = Date.now();
     try { sessionStorage.setItem(SESSION, JSON.stringify(s)); } catch (e) {}
   }
-  function startSession() {
-    const s = { at: Date.now(), born: Date.now() };
+  function startSession(login) {
+    const s = { at: Date.now(), born: Date.now(), staff_id: login.staff_id, name: login.name,
+      role: login.role || 'cook', shift_id: login.shift_id, shift_start: new Date(login.started_at).getTime() };
     try { sessionStorage.setItem(SESSION, JSON.stringify(s)); } catch (e) {}
   }
-  function endSession() {
+  function endSession(silent) {
+    const s = readSession();
+    if (s && s.shift_id && !silent) {
+      try { BELAHMA.store.staffLogout(s.shift_id); } catch (e) {}
+    }
     try { sessionStorage.removeItem(SESSION); } catch (e) {}
-    state.ok = false; render();
+    state.ok = false; state.staffName = ''; state.shiftId = ''; state.pass = '';
+    render();
   }
 
   /* ---------- صوت ---------- */
@@ -99,34 +106,48 @@ var BELAHMA = window.BELAHMA;
 
   /* ---------- تسجيل الدخول ---------- */
   function renderGate() {
-    const dots = [0, 1, 2, 3].map(i => `<i class="${i < state.lastPin.length ? 'on' : ''}"></i>`).join('');
     return `<div class="gate"><div class="gate-card">
       <div class="logo">🔥</div>
       <h1>شاشة المطبخ</h1>
-      <p>اكتب باسورد العاملين</p>
-      <div class="pin-dots">${dots}</div>
-      <div class="pin-err">${esc(state.err)}</div>
-      <div class="keypad">
-        ${[1,2,3,4,5,6,7,8,9].map(n => `<button data-key="${n}">${n}</button>`).join('')}
-        <button data-key="clear" class="wide">مسح</button>
-        <button data-key="0">0</button>
-        <button data-key="del" class="wide">⌫</button>
+      <p>ادخل باسم المستخدم والباسورد</p>
+      <div class="gate-form">
+        <input id="login_user" autocomplete="username" placeholder="اسم المستخدم" value="${esc(state.user)}" ${state.busy ? 'disabled' : ''}>
+        <input id="login_pass" type="password" autocomplete="current-password" placeholder="الباسورد" value="${esc(state.pass)}" ${state.busy ? 'disabled' : ''}>
       </div>
-      <div style="margin-top:16px"><a class="btn glass" href="index.html" style="width:100%">المنيو</a></div>
+      <div class="pin-err">${esc(state.err)}</div>
+      <button class="btn gate-btn" data-act="login" ${state.busy ? 'disabled' : ''}>${state.busy ? 'بيدخل…' : 'دخول'}</button>
+      <div class="gate-hint">مش عندك حساب؟ كلم مدير المطعم يضيفك من لوحة الإدارة.</div>
+      <div style="margin-top:14px"><a class="btn glass" href="index.html" style="width:100%">المنيو</a></div>
     </div></div>`;
   }
 
-  async function submitPin() {
-    state.err = '';
+  async function submitLogin() {
+    if (state.busy) return;
+    const u = (state.user || '').trim(), pw = state.pass || '';
+    if (!u || !pw) { state.err = 'اكتب الاسم والباسورد'; render(); return; }
+    state.err = ''; state.busy = true; render();
     try {
-      const ok = await BELAHMA.store.checkPin('staff', state.lastPin);
-      if (ok) { startSession(); state.ok = true; state.lastPin = ''; unlockAudio(); render(); refresh(true); }
-      else { state.err = 'الباسورد غلط'; state.lastPin = ''; render(); }
+      const r = await BELAHMA.store.staffLogin(u, pw);
+      state.busy = false;
+      if (r && r.ok) {
+        startSession(r);
+        state.ok = true; state.staffName = r.name; state.staffRole = r.role || 'cook';
+        state.shiftId = r.shift_id; state.shiftStart = new Date(r.started_at).getTime();
+        state.pass = ''; unlockAudio(); render(); refresh(true);
+      } else {
+        state.err = (r && r.error) || 'الاسم أو الباسورد غلط';
+        state.pass = ''; render();
+      }
     } catch (e) {
-      state.err = 'مفيش اتصال بالسيرفر';
-      state.lastPin = ''; render();
+      state.busy = false;
+      const missing = e && (e.status === 404 || /PGRST202|Could not find the function/i.test(e.message || ''));
+      state.err = missing ? 'حسابات الطباخين لسه مش متظبطة على القاعدة — كلم مدير المطعم' : 'مفيش اتصال بالسيرفر';
+      state.pass = ''; render();
     }
   }
+
+  const two = n => String(n).padStart(2, '0');
+  const shiftClock = () => { const d = new Date(state.shiftStart || Date.now()); return two(d.getHours()) + ':' + two(d.getMinutes()); };
 
   /* ---------- الهيدر ---------- */
   function renderTop() {
@@ -136,7 +157,8 @@ var BELAHMA = window.BELAHMA;
       <div class="s-brand">
         <div class="logo">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:14px">` : '🔥'}</div>
         <div><div class="s-title">${esc(s.name_ar || 'بلحمة')} · المطبخ</div>
-          <div class="s-sub">${counts.new} طلب جديد · ${counts.preparing + counts.accepted} في التحضير</div></div>
+          <div class="s-sub">${counts.new} طلب جديد · ${counts.preparing + counts.accepted} في التحضير</div>
+          ${state.staffName ? `<div class="shift-chip">🧑‍🍳 ${esc(state.staffName)} · من ${shiftClock()}</div>` : ''}</div>
       </div>
       <div class="s-actions">
         <span class="live ${BELAHMA.store.offline ? 'off' : ''}"><i></i> ${BELAHMA.store.offline ? 'أوفلاين' : 'مباشر'}</span>
@@ -281,17 +303,11 @@ var BELAHMA = window.BELAHMA;
   /* ---------- أحداث ---------- */
   function bind() {
     document.addEventListener('click', async e => {
-      const el = e.target.closest('[data-key],[data-act],[data-tab],[data-view],[data-next],[data-cancel],[data-req]');
+      const el = e.target.closest('[data-act],[data-tab],[data-view],[data-next],[data-cancel],[data-req]');
       if (!el) return;
       const d = el.dataset;
       touchSession();
-      if (d.key !== undefined) {
-        if (d.key === 'clear') state.lastPin = '';
-        else if (d.key === 'del') state.lastPin = state.lastPin.slice(0, -1);
-        else if (state.lastPin.length < 4) state.lastPin += d.key;
-        if (state.lastPin.length === 4) { render(); setTimeout(submitPin, 120); return; }
-        render(); return;
-      }
+      if (d.act === 'login') { submitLogin(); return; }
       if (d.act === 'logout') { endSession(); return; }
       if (d.act === 'sound') { state.sound = !state.sound; localStorage.setItem('belahma.staff.sound', state.sound ? 'on' : 'off'); if (state.sound) unlockAudio(); render(); return; }
       if (d.act === 'sendreq') { sendRequest(); return; }
@@ -301,7 +317,12 @@ var BELAHMA = window.BELAHMA;
       if (d.cancel) { cancelOrder(d.cancel); return; }
       if (d.req) { state.reqSel[d.req] = !state.reqSel[d.req]; render(); return; }
     });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.target.id === 'login_user' || e.target.id === 'login_pass')) { e.preventDefault(); submitLogin(); }
+    });
     document.addEventListener('input', e => {
+      if (e.target.id === 'login_user') state.user = e.target.value;
+      if (e.target.id === 'login_pass') state.pass = e.target.value;
       if (e.target.id === 'reqqty') state.reqQty = e.target.value;
       if (e.target.id === 'reqcustom') state.reqCustom = e.target.value;
       if (e.target.id === 'reqnote') state.reqNote = e.target.value;
@@ -313,7 +334,9 @@ var BELAHMA = window.BELAHMA;
   async function init() {
     BELAHMA.i18n.apply();
     bind();
-    state.ok = !!readSession();
+    const sess = readSession();
+    state.ok = !!sess;
+    if (sess) { state.staffName = sess.name || ''; state.shiftId = sess.shift_id || ''; state.shiftStart = sess.shift_start || Date.now(); state.staffRole = sess.role || 'cook'; }
     render();
     if (state.ok) {
       const menu = await BELAHMA.store.getMenu();

@@ -492,6 +492,44 @@ BELAHMA.store = (function () {
       await req('equipment?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
     },
 
+    /* ---------- الطباخين: دخول باسم مستخدم وباسورد + ورديات ---------- */
+    async rpc(fn, body) {
+      const res = await fetch(base + '/rest/v1/rpc/' + fn, {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      });
+      const txt = await res.text();
+      let data = null;
+      try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
+      if (!res.ok) {
+        const err = new Error((data && (data.message || data.hint)) || ('HTTP ' + res.status));
+        err.status = res.status; err.detail = data;
+        throw err;
+      }
+      return data;
+    },
+
+    async staffLogin(username, password) {
+      const r = await api.rpc('staff_login', { p_username: username, p_password: password });
+      return r || { ok: false, error: 'مفيش رد من السيرفر' };
+    },
+
+    async staffLogout(shiftId) {
+      try { return await api.rpc('staff_logout', { p_shift_id: shiftId }); } catch (e) { return { ok: false }; }
+    },
+
+    async staffAdminList(pin) { return api.rpc('staff_admin_list', { p_pin: pin }); },
+    async staffAdminSave(pin, item) {
+      return api.rpc('staff_admin_save', {
+        p_pin: pin, p_id: item.id || null, p_name: item.name, p_username: item.username,
+        p_password: item.password || null, p_active: item.active !== false
+      });
+    },
+    async staffAdminDelete(pin, id) { return api.rpc('staff_admin_delete', { p_pin: pin, p_id: id }); },
+    async staffAdminShifts(pin, days) { return api.rpc('staff_admin_shifts', { p_pin: pin, p_days: days || 14 }); },
+    async staffAdminClose(pin, shiftId) { return api.rpc('staff_admin_close', { p_pin: pin, p_shift_id: shiftId }); },
+
     /* polling: بيبلّغ الواجهة لما حاجة تتغير */
     watch() {
       if (pollTimer || state.mode === 'local') return;
