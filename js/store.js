@@ -249,6 +249,142 @@ BELAHMA.store = (function () {
       } catch (e) { setOffline(true, e); return []; }
     },
 
+    /* ---------- لوحة الإدارة ---------- */
+    async hasHue() {
+      if (state.mode === 'local') return false;
+      try {
+        const r = await fetch(base + '/rest/v1/items?select=hue&limit=1', { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } });
+        return r.ok;
+      } catch (e) { return false; }
+    },
+
+    async setPin(kind, pin) {
+      await req('rpc/set_pin', { method: 'POST', body: { kind: kind, pin: String(pin) } });
+      return true;
+    },
+
+    async saveSettings(patch) {
+      const body = Object.assign({}, patch, { updated_at: new Date().toISOString() });
+      const rows = await req('settings?id=eq.1&select=*', { method: 'PATCH', prefer: 'return=representation', body: body });
+      try { localStorage.removeItem(CACHE); } catch (e) {}
+      return toSettings(Array.isArray(rows) ? rows[0] : rows);
+    },
+
+    async ordersSince(iso) {
+      try {
+        const rows = await req('orders?select=*,order_items(*)&created_at=gte.' + encodeURIComponent(iso) + '&order=created_at.desc&limit=500');
+        setOffline(false);
+        return rows.map(toOrder);
+      } catch (e) { setOffline(true, e); return []; }
+    },
+
+    async saveCategory(cat) {
+      const row = {
+        id: cat.id, slug: cat.id, name_ar: cat.name_ar, name_en: cat.name_en,
+        emoji: cat.emoji || '🍽️', color_primary: cat.c1, color_secondary: cat.c2,
+        glow_color: cat.glow, animation: cat.anim || 'rise',
+        visible: cat.visible !== false, position: cat.position || 0,
+        image_url: cat.image_url || null
+      };
+      const rows = await req('categories?on_conflict=id&select=*', {
+        method: 'POST', prefer: 'resolution=merge-duplicates,return=representation', body: row
+      });
+      try { localStorage.removeItem(CACHE); } catch (e) {}
+      return toCategory(Array.isArray(rows) ? rows[0] : rows);
+    },
+
+    async deleteCategory(id) {
+      await req('categories?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+      try { localStorage.removeItem(CACHE); } catch (e) {}
+    },
+
+    async saveItem(it) {
+      const row = {
+        id: it.id, category_id: it.cat, name_ar: it.name_ar, name_en: it.name_en,
+        description_ar: it.desc_ar || '', description_en: it.desc_en || '',
+        price: Number(it.price || 0), old_price: it.old_price ? Number(it.old_price) : null,
+        image_url: it.image_url || null, emoji: it.emoji || '🍽️', badge: it.badge || '',
+        discount_pct: it.old_price && it.old_price > it.price ? Math.round((1 - it.price / it.old_price) * 100) : 0,
+        available: it.available !== false, prep_time: it.prep_time || null,
+        position: it.position || 0, updated_at: new Date().toISOString()
+      };
+      if (it.hue != null) row.hue = Number(it.hue);
+      const rows = await req('items?on_conflict=id&select=*', {
+        method: 'POST', prefer: 'resolution=merge-duplicates,return=representation', body: row
+      });
+      try { localStorage.removeItem(CACHE); } catch (e) {}
+      return toItem(Array.isArray(rows) ? rows[0] : rows);
+    },
+
+    async deleteItem(id) {
+      await req('items?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+      try { localStorage.removeItem(CACHE); } catch (e) {}
+    },
+
+    async saveSizes(itemId, sizes) {
+      await req('item_sizes?item_id=eq.' + encodeURIComponent(itemId), { method: 'DELETE', prefer: 'return=minimal' });
+      const rows = (sizes || []).filter(s => s.name_ar).map((s, i) => ({
+        item_id: itemId, name_ar: s.name_ar, name_en: s.name_en || s.name_ar,
+        price_delta: Number(s.delta || 0), position: i
+      }));
+      if (rows.length) await req('item_sizes', { method: 'POST', prefer: 'return=minimal', body: rows });
+      try { localStorage.removeItem(CACHE); } catch (e) {}
+    },
+
+    async saveExtras(itemId, extras) {
+      await req('item_extras?item_id=eq.' + encodeURIComponent(itemId), { method: 'DELETE', prefer: 'return=minimal' });
+      const rows = (extras || []).filter(x => x.name_ar).map((x, i) => ({
+        item_id: itemId, name_ar: x.name_ar, name_en: x.name_en || x.name_ar,
+        price: Number(x.price || 0), position: i
+      }));
+      if (rows.length) await req('item_extras', { method: 'POST', prefer: 'return=minimal', body: rows });
+      try { localStorage.removeItem(CACHE); } catch (e) {}
+    },
+
+    async setPosition(table, id, position) {
+      const t = table === 'categories' ? 'categories' : 'items';
+      await req(t + '?id=eq.' + encodeURIComponent(id), { method: 'PATCH', prefer: 'return=minimal', body: { position: position } });
+      try { localStorage.removeItem(CACHE); } catch (e) {}
+    },
+
+    async upload(file, folder) {
+      const clean = String(file.name || 'image').replace(/[^\w.\-]+/g, '-').toLowerCase();
+      const path = (folder || 'uploads') + '/' + Date.now() + '-' + clean;
+      const res = await fetch(base + '/storage/v1/object/' + cfg.storageBucket + '/' + path, {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' },
+        body: file
+      });
+      if (!res.ok) throw new Error('upload failed: ' + res.status + ' ' + (await res.text()));
+      return base + '/storage/v1/object/public/' + cfg.storageBucket + '/' + path;
+    },
+
+    async listQr() {
+      try {
+        const rows = await req('qr_codes?select=*&order=table_number.asc');
+        setOffline(false);
+        return rows.map(r => ({ id: r.id, table: r.table_number, url: r.target_url, color: r.color, bg: r.bg_color, logo: r.logo_url, createdAt: new Date(r.created_at).getTime() }));
+      } catch (e) { setOffline(true, e); return []; }
+    },
+
+    async saveQr(q) {
+      const body = { table_number: String(q.table), target_url: q.url, color: q.color || '#000000', bg_color: q.bg || '#ffffff', logo_url: q.logo || null };
+      // ترابيزة واحدة = صف واحد: لو محفوظة قبل كده بنحدّثها بدل ما نكررها
+      const existing = await req('qr_codes?select=id&table_number=eq.' + encodeURIComponent(String(q.table)));
+      let rows;
+      if (existing && existing.length) {
+        rows = await req('qr_codes?id=eq.' + encodeURIComponent(existing[0].id), { method: 'PATCH', prefer: 'return=representation', body });
+      } else {
+        rows = await req('qr_codes?select=*', { method: 'POST', prefer: 'return=representation', body });
+      }
+      const r = Array.isArray(rows) ? rows[0] : rows;
+      return { id: r.id, table: r.table_number, url: r.target_url, color: r.color, bg: r.bg_color };
+    },
+
+    async deleteQr(id) {
+      await req('qr_codes?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+    },
+
     /* polling: بيبلّغ الواجهة لما حاجة تتغير */
     watch() {
       if (pollTimer || state.mode === 'local') return;
