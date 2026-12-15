@@ -394,7 +394,6 @@ begin
 end $$;
 
 -- ─────────────────────────── 9) صلاحيات النداء
-revoke all on function public.set_pin(text, text) from anon, authenticated;
 grant execute on function public.check_pin(text, text)                                 to anon, authenticated;
 grant execute on function public.pin_lock_info()                                       to anon, authenticated;
 grant execute on function public.set_pin(text, text, text)                             to anon, authenticated;
