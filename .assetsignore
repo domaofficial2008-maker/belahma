@@ -1,0 +1,6 @@
+# kept out of the deployed assets
+supabase/
+README.md
+.assetsignore
+.git/
+.gitignore
