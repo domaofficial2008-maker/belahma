@@ -245,11 +245,11 @@ var BELAHMA = window.BELAHMA;
       <div class="card" style="margin-top:14px">
         <h3>🔒 الأمان</h3>
         <div class="two">
-          <div class="field"><label>باسورد الإدارة الجديد (٤ أرقام)</label><input id="newadminpin" inputmode="numeric" maxlength="4" placeholder="••••"></div>
-          <div class="field"><label>باسورد العاملين الجديد</label><input id="newstaffpin" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+          <div class="field"><label>الـ PIN بتاع الإدارة (٤ أرقام)</label><input id="newadminpin" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+          <div class="field"><label>الـ PIN بتاع العاملين (٤ أرقام)</label><input id="newstaffpin" inputmode="numeric" maxlength="4" placeholder="••••"></div>
         </div>
-        <button class="btn sm line" data-act="savepins">حفظ الباسوردات</button>
-        <div class="muted-note">الباسورد بيتحفظ مشفّر في القاعدة (bcrypt) عن طريق دالة <code>set_pin</code>، مش نص.</div>
+        <button class="btn sm line" data-act="savepins">حفظ الـ PIN</button>
+        <div class="muted-note">الـ PIN بيتحفظ مشفّر في القاعدة (bcrypt). الباسورد الطويل اللي بتدخل بيه اللوحة حاجة تانية ومش بيتغيّر من هنا.</div>
       </div>
 
       <div style="display:flex;gap:10px;margin-top:16px">
@@ -290,13 +290,13 @@ var BELAHMA = window.BELAHMA;
     const s = ($('#newstaffpin') || {}).value || '';
     try {
       if (a) {
-        if (!/^\d{4,}$/.test(a)) return toast('باسورد الإدارة ٤ أرقام على الأقل');
+        if (!/^\d{4,}$/.test(a)) return toast('الـ PIN ٤ أرقام على الأقل');
         await BELAHMA.store.setPin(state.adminPin, 'admin', a);
         state.adminPin = a; BELAHMA.store.setAdminPin(a);
         try { sessionStorage.setItem(SESSION, JSON.stringify({ at: Date.now(), born: Date.now(), pin: a, token: BELAHMA.store.adminToken() })); } catch (e) {}
       }
-      if (s) { if (!/^\d{4,}$/.test(s)) return toast('باسورد العاملين ٤ أرقام على الأقل'); await BELAHMA.store.setPin(state.adminPin, 'staff', s); }
-      toast(a || s ? 'الباسوردات اتغيّرت' : 'مفيش تغيير');
+      if (s) { if (!/^\d{4,}$/.test(s)) return toast('الـ PIN بتاع العاملين ٤ أرقام على الأقل'); await BELAHMA.store.setPin(state.adminPin, 'staff', s); }
+      toast(a || s ? 'الـ PIN اتغيّر' : 'مفيش تغيير');
       render();
     } catch (e) { toast('فشل: ' + e.message); }
   }
