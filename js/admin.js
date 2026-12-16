@@ -369,6 +369,7 @@ var BELAHMA = window.BELAHMA;
   function render() {
     const app = $('#app');
     if (!state.ok) { app.innerHTML = gate(); return; }
+    if (!state.menu) { app.innerHTML = '<div class="gate"><div class="gate-card"><div class="logo">🔥</div><p class="gate-hint">بنجهّز اللوحة…</p></div></div>'; return; }
     app.innerHTML = renderShell() + `<div class="modal" id="modal"></div><div id="toast" class="toast"></div>`;
     renderView();
   }
@@ -599,8 +600,8 @@ var BELAHMA = window.BELAHMA;
     state.step = 'password';
     state.adminPin = (live && sess && sess.pin) || '';
     BELAHMA.store.setAdminPin(state.adminPin);
-    render();
-    if (state.ok) await boot();
+    // boot() بيحمّل المنيو والطلبات وبعدين بيرسم — مينفعش نرسم قبل ما المنيو يوصل
+    if (state.ok) await boot(); else render();
     BELAHMA.store.subscribe(() => { if (state.ok && state.view === 'overview') { loadOrders().then(renderView); } });
   }
 
