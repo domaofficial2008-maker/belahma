@@ -11,6 +11,8 @@ var BELAHMA = window.BELAHMA;
   const money = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
 
   const SESSION = 'belahma.admin.session';
+  const AUTH_KEY = 'belahma.admin.auth';        // توكن الإدارة، بيفضل ٣٠ يوم على الجهاز
+  const AUTH_DAYS = 30;
   const IDLE_MS = 3 * 60 * 60 * 1000;
   const MAX_MS = 10 * 60 * 60 * 1000;
 
@@ -35,16 +37,33 @@ var BELAHMA = window.BELAHMA;
     s.at = Date.now();
     try { sessionStorage.setItem(SESSION, JSON.stringify(s)); } catch (e) {}
   }
+  /* توكن الإدارة بيتحفظ على الجهاز ٣٠ يوم، عشان ما يطلبش الباسورد كل مرة */
+  function readAuthStore() {
+    try {
+      const a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+      if (!a || !a.token) return null;
+      if (!a.exp || a.exp < Date.now()) { localStorage.removeItem(AUTH_KEY); return null; }
+      return a;
+    } catch (e) { return null; }
+  }
+  function saveAuthStore(token) {
+    try {
+      if (!token) return;
+      localStorage.setItem(AUTH_KEY, JSON.stringify({ token: token, exp: Date.now() + AUTH_DAYS * 86400000 }));
+    } catch (e) {}
+  }
+  function clearAuthStore() { try { localStorage.removeItem(AUTH_KEY); } catch (e) {} }
+  function hasAuthStore() { return !!readAuthStore(); }
+
   function login(pin) {
     try {
-      sessionStorage.setItem(SESSION, JSON.stringify({
-        at: Date.now(), born: Date.now(), pin: pin || '',
-        token: BELAHMA.store.adminToken()
-      }));
+      sessionStorage.setItem(SESSION, JSON.stringify({ at: Date.now(), born: Date.now(), pin: pin || '' }));
     } catch (e) {}
+    saveAuthStore(BELAHMA.store.adminToken());
   }
   function logout() {
     try { sessionStorage.removeItem(SESSION); } catch (e) {}
+    clearAuthStore();
     BELAHMA.store.adminLogout();          // بيبطل التوكن على السيرفر كمان
     BELAHMA.store.setAdminPin(''); BELAHMA.store.clearAuth();
     state.adminPin = ''; state.auth = null; state.email = ''; state.pass = '';
@@ -396,6 +415,7 @@ var BELAHMA = window.BELAHMA;
 
     return `<div class="gate"><div class="gate-card">
       ${head('لوحة الإدارة', 'الـ PIN بتاعك')}
+      ${hasAuthStore() ? '<div class="gate-hint" style="margin:0 0 4px">انت داخل من الجهاز ده قبل كده — محتاج الـ PIN بس.</div>' : ''}
       <div class="pin-dots">${dots}</div>
       <div class="pin-err">${esc(state.err)}</div>
       <div class="keypad">
@@ -585,21 +605,21 @@ var BELAHMA = window.BELAHMA;
     bind();
     cleanAuthHash();
     const sess = readSession();
+    const saved = readAuthStore();
     // الجلسة ما تفتحش اللوحة غير لو السيرفر لسه معترف بتوكن الإدارة
     let live = false;
-    if (sess && sess.token) {
-      BELAHMA.store.setAdminToken(sess.token);
+    if (saved && saved.token) {
+      BELAHMA.store.setAdminToken(saved.token);
       const info = await BELAHMA.store.adminSessionInfo();
       live = !!(info && info.ok);
-      if (!live) {
-        BELAHMA.store.setAdminToken('');
-        try { sessionStorage.removeItem(SESSION); } catch (e) {}
-      }
+      if (live) saveAuthStore(saved.token);   // بنجدّد الـ٣٠ يوم على الجهاز كمان
+      else { BELAHMA.store.setAdminToken(''); clearAuthStore(); }
     }
-    state.ok = live;
-    state.step = 'password';
+    // الـ PIN بيفضل في التاب بس؛ تاب جديد بيطلب الـ PIN من غير باسورد
     state.adminPin = (live && sess && sess.pin) || '';
     BELAHMA.store.setAdminPin(state.adminPin);
+    state.ok = !!(live && state.adminPin);
+    state.step = live ? 'pin' : 'password';
     // boot() بيحمّل المنيو والطلبات وبعدين بيرسم — مينفعش نرسم قبل ما المنيو يوصل
     if (state.ok) await boot(); else render();
     BELAHMA.store.subscribe(() => { if (state.ok && state.view === 'overview') { loadOrders().then(renderView); } });
