@@ -16,7 +16,7 @@ var BELAHMA = window.BELAHMA;
 
   const state = {
     ok: false, view: 'overview', menu: null, pin: '', adminPin: '', err: '',
-    step: 'email', email: '', code: '', auth: null, busy: false,
+    step: 'password', pass: '', email: '', code: '', auth: null, busy: false,
     range: 'today', orders: [], qrList: [], busy: false, draft: null, hueCol: false,
     money: { expenses: [], revenue: [] }, partners: [], stock: { inventory: [], equipment: [] }
   };
@@ -39,15 +39,16 @@ var BELAHMA = window.BELAHMA;
     try {
       sessionStorage.setItem(SESSION, JSON.stringify({
         at: Date.now(), born: Date.now(), pin: pin || '',
-        email: state.email || '', auth: BELAHMA.store.authState()
+        token: BELAHMA.store.adminToken()
       }));
     } catch (e) {}
   }
   function logout() {
     try { sessionStorage.removeItem(SESSION); } catch (e) {}
+    BELAHMA.store.adminLogout();          // بيبطل التوكن على السيرفر كمان
     BELAHMA.store.setAdminPin(''); BELAHMA.store.clearAuth();
-    state.adminPin = ''; state.auth = null; state.email = ''; state.step = 'email';
-    state.ok = false; state.pin = ''; render();
+    state.adminPin = ''; state.auth = null; state.email = ''; state.pass = '';
+    state.step = 'password'; state.ok = false; state.pin = ''; state.err = ''; render();
   }
 
   function toast(msg) {
@@ -292,7 +293,7 @@ var BELAHMA = window.BELAHMA;
         if (!/^\d{4,}$/.test(a)) return toast('باسورد الإدارة ٤ أرقام على الأقل');
         await BELAHMA.store.setPin(state.adminPin, 'admin', a);
         state.adminPin = a; BELAHMA.store.setAdminPin(a);
-        try { sessionStorage.setItem(SESSION, JSON.stringify({ at: Date.now(), born: Date.now(), pin: a })); } catch (e) {}
+        try { sessionStorage.setItem(SESSION, JSON.stringify({ at: Date.now(), born: Date.now(), pin: a, token: BELAHMA.store.adminToken() })); } catch (e) {}
       }
       if (s) { if (!/^\d{4,}$/.test(s)) return toast('باسورد العاملين ٤ أرقام على الأقل'); await BELAHMA.store.setPin(state.adminPin, 'staff', s); }
       toast(a || s ? 'الباسوردات اتغيّرت' : 'مفيش تغيير');
@@ -373,73 +374,47 @@ var BELAHMA = window.BELAHMA;
   }
 
   function gate() {
-    const step = state.step || 'email';
+    const step = state.step || 'password';
     const dots = [0, 1, 2, 3].map(i => `<i class="${i < state.pin.length ? 'on' : ''}"></i>`).join('');
     const head = (t, sub) => `<div class="logo">🔥</div>
       <h1 style="font-size:21px;font-weight:900">${t}</h1>
       <p style="font-size:13px;color:var(--muted);margin-top:6px">${sub}</p>`;
 
-    if (step === 'email') {
+    if (step === 'password') {
       return `<div class="gate"><div class="gate-card">
-        ${head('لوحة الإدارة', 'اكتب إيميلك وهنبعتلك لينك دخول على الإيميل')}
+        ${head('لوحة الإدارة', 'اكتب باسورد الإدارة')}
         <div class="gate-form">
-          <input id="adm_email" type="email" inputmode="email" autocomplete="email" placeholder="الإيميل"
-            value="${esc(state.email || '')}" ${state.busy ? 'disabled' : ''}>
+          <input id="adm_pass" type="password" autocomplete="current-password" autocapitalize="off"
+            autocorrect="off" spellcheck="false" placeholder="باسورد الإدارة" ${state.busy ? 'disabled' : ''}>
         </div>
         <div class="pin-err">${esc(state.err)}</div>
-        <button class="btn gate-btn" data-act="sendotp" ${state.busy ? 'disabled' : ''}>${state.busy ? 'بيبعت…' : 'ابعت لينك الدخول'}</button>
-        <div class="gate-hint">الكود بيوصل على إيميل صاحب المطعم بس.</div>
-      </div></div>`;
-    }
-
-    if (step === 'sent') {
-      return `<div class="gate"><div class="gate-card">
-        ${head('افتح الإيميل', 'بعتنا لينك دخول على ' + esc(state.email || ''))}
-        <div class="gate-hint" style="text-align:center;font-size:12.5px;line-height:1.9">
-          افتح الرسالة اللي جاتلك من بلحمة ودوس على اللينك،<br>وهترجع تاني على الصفحة دي لوحدها.
-        </div>
-        <div class="pin-err">${esc(state.err)}</div>
-        <button class="btn gate-btn line" data-act="resend" ${state.busy ? 'disabled' : ''}>${state.busy ? 'بيبعت…' : 'ابعت اللينك تاني'}</button>
-        <div class="gate-hint"><button class="linkbtn" data-act="backemail">غيّر الإيميل</button></div>
+        <button class="btn gate-btn" data-act="login" ${state.busy ? 'disabled' : ''}>${state.busy ? 'بنراجع…' : 'دخول'}</button>
+        <div class="gate-hint">بعد الباسورد هيطلب منك الـ PIN بتاعك.</div>
       </div></div>`;
     }
 
     return `<div class="gate"><div class="gate-card">
-      ${head('لوحة الإدارة', 'باسورد الإدارة')}
+      ${head('لوحة الإدارة', 'الـ PIN بتاعك')}
       <div class="pin-dots">${dots}</div>
       <div class="pin-err">${esc(state.err)}</div>
       <div class="keypad">
         ${[1,2,3,4,5,6,7,8,9].map(n => `<button data-key="${n}">${n}</button>`).join('')}
         <button data-key="clear">مسح</button><button data-key="0">0</button><button data-key="del">⌫</button>
       </div>
-      <div class="gate-hint" style="text-align:center">${esc(state.email || '')} · <button class="linkbtn" data-act="logout">تغيير الحساب</button></div>
+      <div class="gate-hint" style="text-align:center"><button class="linkbtn" data-act="logout">رجوع للباسورد</button></div>
     </div></div>`;
   }
 
-  function pickSessionFromUrl() {
+  // مسار الإيميل القديم اتقفل خلاص. فاضل بس تنضيف أي توكن قديم وقع في العنوان.
+  function cleanAuthHash() {
     try {
       const hash = location.hash || '';
       const qs = location.search || '';
-      if (hash.indexOf('access_token=') >= 0) {
-        const p = new URLSearchParams(hash.replace(/^#/, ''));
-        const access = p.get('access_token');
-        if (access) {
-          BELAHMA.store.setAuth({ access_token: access, refresh_token: p.get('refresh_token') || '', expires_in: Number(p.get('expires_in') || 3600) });
-          state.auth = { email: '' };
-          state.step = 'pin';
-          state.err = '';
-          history.replaceState(null, '', location.pathname);
-          return true;
-        }
-      }
-      if (qs.indexOf('error_description=') >= 0 || qs.indexOf('error=') >= 0) {
-        const p = new URLSearchParams(qs);
-        state.err = 'اللينك انتهت صلاحيته — اطلب واحد جديد';
-        state.step = 'email';
+      if (hash.indexOf('access_token=') >= 0 || hash.indexOf('error_description=') >= 0 ||
+          qs.indexOf('error_description=') >= 0) {
         history.replaceState(null, '', location.pathname);
       }
     } catch (e) {}
-    return false;
   }
 
   async function sendOtp() {
@@ -476,6 +451,29 @@ var BELAHMA = window.BELAHMA;
     }
   }
 
+  async function submitPassword() {
+    if (state.busy) return;
+    const el = document.getElementById('adm_pass');
+    const pw = (el && el.value) || state.pass || '';
+    if (!pw) { state.err = 'اكتب الباسورد'; render(); return; }
+    state.busy = true; state.err = ''; render();
+    try {
+      const r = await BELAHMA.store.adminLogin(pw);
+      state.busy = false; state.pass = '';
+      if (r && r.ok) { state.step = 'pin'; state.pin = ''; state.err = ''; render(); return; }
+      const lock = Number((r && r.locked_seconds) || 0);
+      if (lock > 0) {
+        state.err = 'مقفول مؤقتًا — استنى ' + Math.ceil(lock / 60) + ' دقيقة وجرب تاني';
+      } else {
+        const left = Number(r && r.fails_left);
+        state.err = 'الباسورد غلط' + (left > 0 ? ' — فاضل ' + left + ' محاولات' : '');
+      }
+      render();
+    } catch (e) {
+      state.busy = false; state.err = 'مفيش اتصال بالسيرفر'; render();
+    }
+  }
+
   async function submitPin() {
     state.err = '';
     try {
@@ -485,7 +483,14 @@ var BELAHMA = window.BELAHMA;
         BELAHMA.store.setAdminPin(state.pin);
         state.ok = true; state.pin = ''; await boot();
       }
-      else { state.err = 'الباسورد غلط'; state.pin = ''; render(); }
+      else {
+        const info = await BELAHMA.store.adminLockInfo();
+        const lock = Number((info && info.locked_seconds) || 0);
+        state.err = lock > 0
+          ? 'مقفول مؤقتًا — استنى ' + Math.ceil(lock / 60) + ' دقيقة'
+          : 'الـ PIN غلط';
+        state.pin = ''; render();
+      }
     } catch (e) { state.err = 'مفيش اتصال بالسيرفر'; state.pin = ''; render(); }
   }
 
@@ -500,11 +505,13 @@ var BELAHMA = window.BELAHMA;
 
     document.addEventListener('input', e => {
       if (!e.target) return;
+      if (e.target.id === 'adm_pass') state.pass = e.target.value;
       if (e.target.id === 'adm_email') state.email = e.target.value;
       if (e.target.id === 'adm_code') { state.code = e.target.value.replace(/\D/g, '').slice(0, 6); }
     });
     document.addEventListener('keydown', e => {
       if (!e.target) return;
+      if (e.key === 'Enter' && e.target.id === 'adm_pass') { e.preventDefault(); submitPassword(); }
       if (e.key === 'Enter' && e.target.id === 'adm_email') { e.preventDefault(); sendOtp(); }
       if (e.key === 'Enter' && e.target.id === 'adm_code') { e.preventDefault(); verifyOtp(); }
     });
@@ -534,6 +541,7 @@ var BELAHMA = window.BELAHMA;
         return;
       }
       if (d.range) { state.range = d.range; await loadForView(); renderView(); return; }
+      if (d.act === 'login') { await submitPassword(); return; }
       if (d.act === 'sendotp') { await sendOtp(); return; }
       if (d.act === 'verifyotp') { await verifyOtp(); return; }
       if (d.act === 'resend') { await sendOtp(); return; }
@@ -574,20 +582,23 @@ var BELAHMA = window.BELAHMA;
   async function init() {
     BELAHMA.i18n.apply();
     bind();
-    pickSessionFromUrl();
+    cleanAuthHash();
     const sess = readSession();
-    // الجلسة ما تفتحش اللوحة غير لو فيها جلسة إيميل سارية
-    const authOk = !!(sess && sess.auth && sess.auth.access && sess.auth.exp > Date.now());
-    state.ok = !!sess && authOk;
-    if (sess && !authOk) { try { sessionStorage.removeItem(SESSION); } catch (e) {} }
-    state.adminPin = (sess && sess.pin) || '';
-    BELAHMA.store.setAdminPin(state.adminPin);
-    if (sess && sess.auth && sess.auth.access && sess.auth.exp > Date.now()) {
-      BELAHMA.store.setAuth({ access_token: sess.auth.access, refresh_token: sess.auth.refresh, expires_in: Math.max(60, (sess.auth.exp - Date.now()) / 1000) });
-      state.email = sess.email || '';
-      state.auth = { email: state.email };
-      state.step = 'pin';
+    // الجلسة ما تفتحش اللوحة غير لو السيرفر لسه معترف بتوكن الإدارة
+    let live = false;
+    if (sess && sess.token) {
+      BELAHMA.store.setAdminToken(sess.token);
+      const info = await BELAHMA.store.adminSessionInfo();
+      live = !!(info && info.ok);
+      if (!live) {
+        BELAHMA.store.setAdminToken('');
+        try { sessionStorage.removeItem(SESSION); } catch (e) {}
+      }
     }
+    state.ok = live;
+    state.step = 'password';
+    state.adminPin = (live && sess && sess.pin) || '';
+    BELAHMA.store.setAdminPin(state.adminPin);
     render();
     if (state.ok) await boot();
     BELAHMA.store.subscribe(() => { if (state.ok && state.view === 'overview') { loadOrders().then(renderView); } });

@@ -15,7 +15,8 @@ BELAHMA.store = (function () {
   const state = { offline: false, mode: (base && KEY && KEY !== 'PLACEHOLDER_KEY') ? 'supabase' : 'local', lastError: null };
   let pollTimer = null, lastSig = '', ordersCache = null, ordersAt = 0;
   let ADMIN_PIN = '', STAFF_TOKEN = '';
-  let AUTH = { access: '', refresh: '', exp: 0 };   // جلسة سوبابيز بعد كود الإيميل
+  let ADMIN_TOKEN = '';                            // جلسة إدارة من admin_login (باسورد)
+  let AUTH = { access: '', refresh: '', exp: 0 };   // مسار الإيميل القديم — مش مستخدم في البوابة
 
   const fire = () => listeners.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -187,7 +188,7 @@ BELAHMA.store = (function () {
     async listOrders(force) {
       if (state.mode === 'local') return [];
       // من غير جلسة طباخ أو جلسة إدارة مفيش قراءة للطلبات (الزبون مش بيشوف طلبات غيره)
-      if (!STAFF_TOKEN && !AUTH.access) return ordersCache ? clone(ordersCache) : [];
+      if (!STAFF_TOKEN && !ADMIN_TOKEN) return ordersCache ? clone(ordersCache) : [];
       if (!force && ordersCache && (Date.now() - ordersAt) < 1200) return clone(ordersCache);
       try {
         let rows;
@@ -467,9 +468,11 @@ BELAHMA.store = (function () {
     async rpc(fn, body) {
       await api.ensureAuth();
       const bearer = AUTH.access || KEY;
+      const headers = { apikey: KEY, Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' };
+      if (ADMIN_TOKEN) headers['x-admin-token'] = ADMIN_TOKEN;
       const res = await fetch(base + '/rest/v1/rpc/' + fn, {
         method: 'POST',
-        headers: { apikey: KEY, Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
+        headers: headers,
         body: JSON.stringify(body || {})
       });
       const txt = await res.text();
@@ -485,7 +488,26 @@ BELAHMA.store = (function () {
 
     setAdminPin(pin) { ADMIN_PIN = pin || ''; },
 
-    /* ---------- بوابة الإيميل (Supabase Auth OTP) ---------- */
+    /* ---------- بوابة الإدارة: باسورد على السيرفر ---------- */
+    async adminLogin(password) {
+      const r = await api.rpc('admin_login', { p_password: password });
+      if (r && r.ok && r.token) ADMIN_TOKEN = r.token;
+      return r || { ok: false, error: 'مفيش رد من السيرفر' };
+    },
+    async adminLogout() {
+      try { if (ADMIN_TOKEN) await api.rpc('admin_logout', {}); } catch (e) {}
+      ADMIN_TOKEN = '';
+    },
+    async adminSessionInfo() {
+      try { return await api.rpc('admin_session_info', {}); } catch (e) { return { ok: false }; }
+    },
+    async adminLockInfo() {
+      try { return await api.rpc('admin_lock_info', {}); } catch (e) { return { fails: 0, locked_seconds: 0 }; }
+    },
+    setAdminToken(t) { ADMIN_TOKEN = t || ''; },
+    adminToken() { return ADMIN_TOKEN; },
+
+    /* ---------- مسار الإيميل القديم (متقفل، سايبينه مش مؤذي) ---------- */
     setAuth(a) {
       AUTH = {
         access: (a && a.access_token) || '',
