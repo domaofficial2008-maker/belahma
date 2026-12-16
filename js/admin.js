@@ -16,6 +16,7 @@ var BELAHMA = window.BELAHMA;
 
   const state = {
     ok: false, view: 'overview', menu: null, pin: '', adminPin: '', err: '',
+    step: 'email', email: '', code: '', auth: null, busy: false,
     range: 'today', orders: [], qrList: [], busy: false, draft: null, hueCol: false,
     money: { expenses: [], revenue: [] }, partners: [], stock: { inventory: [], equipment: [] }
   };
@@ -34,8 +35,20 @@ var BELAHMA = window.BELAHMA;
     s.at = Date.now();
     try { sessionStorage.setItem(SESSION, JSON.stringify(s)); } catch (e) {}
   }
-  function login(pin) { try { sessionStorage.setItem(SESSION, JSON.stringify({ at: Date.now(), born: Date.now(), pin: pin || '' })); } catch (e) {} }
-  function logout() { try { sessionStorage.removeItem(SESSION); } catch (e) {} BELAHMA.store.setAdminPin(''); state.adminPin = ''; state.ok = false; render(); }
+  function login(pin) {
+    try {
+      sessionStorage.setItem(SESSION, JSON.stringify({
+        at: Date.now(), born: Date.now(), pin: pin || '',
+        email: state.email || '', auth: BELAHMA.store.authState()
+      }));
+    } catch (e) {}
+  }
+  function logout() {
+    try { sessionStorage.removeItem(SESSION); } catch (e) {}
+    BELAHMA.store.setAdminPin(''); BELAHMA.store.clearAuth();
+    state.adminPin = ''; state.auth = null; state.email = ''; state.step = 'email';
+    state.ok = false; state.pin = ''; render();
+  }
 
   function toast(msg) {
     const el = $('#toast'); if (!el) return;
@@ -360,18 +373,81 @@ var BELAHMA = window.BELAHMA;
   }
 
   function gate() {
+    const step = state.step || 'email';
     const dots = [0, 1, 2, 3].map(i => `<i class="${i < state.pin.length ? 'on' : ''}"></i>`).join('');
+    const head = (t, sub) => `<div class="logo">🔥</div>
+      <h1 style="font-size:21px;font-weight:900">${t}</h1>
+      <p style="font-size:13px;color:var(--muted);margin-top:6px">${sub}</p>`;
+
+    if (step === 'email') {
+      return `<div class="gate"><div class="gate-card">
+        ${head('لوحة الإدارة', 'اكتب إيميلك وهنبعتلك كود دخول')}
+        <div class="gate-form">
+          <input id="adm_email" type="email" inputmode="email" autocomplete="email" placeholder="الإيميل"
+            value="${esc(state.email || '')}" ${state.busy ? 'disabled' : ''}>
+        </div>
+        <div class="pin-err">${esc(state.err)}</div>
+        <button class="btn gate-btn" data-act="sendotp" ${state.busy ? 'disabled' : ''}>${state.busy ? 'بيبعت…' : 'ابعت الكود'}</button>
+        <div class="gate-hint">الكود بيوصل على إيميل صاحب المطعم بس.</div>
+      </div></div>`;
+    }
+
+    if (step === 'code') {
+      return `<div class="gate"><div class="gate-card">
+        ${head('كود الدخول', 'بعتنالك كود من ٦ أرقام على ' + esc(state.email || ''))}
+        <div class="gate-form">
+          <input id="adm_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="______"
+            style="text-align:center;letter-spacing:8px;font-size:20px" value="${esc(state.code || '')}" ${state.busy ? 'disabled' : ''}>
+        </div>
+        <div class="pin-err">${esc(state.err)}</div>
+        <button class="btn gate-btn" data-act="verifyotp" ${state.busy ? 'disabled' : ''}>${state.busy ? 'بيتحقق…' : 'دخول'}</button>
+        <div class="gate-hint"><button class="linkbtn" data-act="resend">مش وصل؟ ابعت تاني</button> · <button class="linkbtn" data-act="backemail">غيّر الإيميل</button></div>
+      </div></div>`;
+    }
+
     return `<div class="gate"><div class="gate-card">
-      <div class="logo">🔥</div>
-      <h1 style="font-size:21px;font-weight:900">لوحة الإدارة</h1>
-      <p style="font-size:13px;color:var(--muted);margin-top:6px">باسورد الإدارة</p>
+      ${head('لوحة الإدارة', 'باسورد الإدارة')}
       <div class="pin-dots">${dots}</div>
       <div class="pin-err">${esc(state.err)}</div>
       <div class="keypad">
         ${[1,2,3,4,5,6,7,8,9].map(n => `<button data-key="${n}">${n}</button>`).join('')}
         <button data-key="clear">مسح</button><button data-key="0">0</button><button data-key="del">⌫</button>
       </div>
+      <div class="gate-hint" style="text-align:center">${esc(state.email || '')} · <button class="linkbtn" data-act="logout">تغيير الحساب</button></div>
     </div></div>`;
+  }
+
+  async function sendOtp() {
+    if (state.busy) return;
+    const em = (((document.getElementById('adm_email') || {}).value) || state.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { state.err = 'اكتب إيميل صح'; render(); return; }
+    state.busy = true; state.err = ''; render();
+    try {
+      await BELAHMA.store.sendOtp(em);
+      state.busy = false; state.step = 'code'; state.code = ''; state.err = ''; render();
+    } catch (e) {
+      state.busy = false;
+      const wait = /after (\d+) seconds/i.exec(e.message || '');
+      state.err = e.status === 429
+        ? ('استنى شوية قبل ما تطلب كود تاني' + (wait ? ' (' + wait[1] + ' ثانية)' : ''))
+        : 'مش قادر أبعت الكود — جرب تاني';
+      render();
+    }
+  }
+
+  async function verifyOtp() {
+    if (state.busy) return;
+    const code = (((document.getElementById('adm_code') || {}).value) || state.code || '').trim();
+    if (!/^\d{6}$/.test(code)) { state.err = 'الكود ٦ أرقام'; render(); return; }
+    state.busy = true; state.err = ''; render();
+    try {
+      const a = await BELAHMA.store.verifyOtp(state.email.trim().toLowerCase(), code);
+      state.auth = a; state.busy = false; state.step = 'pin'; state.code = ''; render();
+    } catch (e) {
+      state.busy = false;
+      state.err = (e.code === 'otp_expired' || e.status === 403) ? 'الكود غلط أو انتهت صلاحيته' : 'مش قادر أتحقق — جرب تاني';
+      state.code = ''; render();
+    }
   }
 
   async function submitPin() {
@@ -396,6 +472,16 @@ var BELAHMA = window.BELAHMA;
         .some(k => BELAHMA[k] && BELAHMA[k].onClick && BELAHMA[k].onClick(e, state, api));
     };
 
+    document.addEventListener('input', e => {
+      if (!e.target) return;
+      if (e.target.id === 'adm_email') state.email = e.target.value;
+      if (e.target.id === 'adm_code') { state.code = e.target.value.replace(/\D/g, '').slice(0, 6); }
+    });
+    document.addEventListener('keydown', e => {
+      if (!e.target) return;
+      if (e.key === 'Enter' && e.target.id === 'adm_email') { e.preventDefault(); sendOtp(); }
+      if (e.key === 'Enter' && e.target.id === 'adm_code') { e.preventDefault(); verifyOtp(); }
+    });
     document.addEventListener('click', async e => {
       const el = e.target.closest('[data-key],[data-view],[data-act],[data-range],[data-close]');
       touch();
@@ -422,6 +508,10 @@ var BELAHMA = window.BELAHMA;
         return;
       }
       if (d.range) { state.range = d.range; await loadForView(); renderView(); return; }
+      if (d.act === 'sendotp') { await sendOtp(); return; }
+      if (d.act === 'verifyotp') { await verifyOtp(); return; }
+      if (d.act === 'resend') { await sendOtp(); return; }
+      if (d.act === 'backemail') { state.step = 'email'; state.err = ''; state.code = ''; render(); return; }
       if (d.act === 'logout') { logout(); return; }
       if (d.act === 'burger') { $('#side').classList.toggle('open'); return; }
       if (d.act === 'reload') { await loadForView(); renderView(); toast('اتحدّث'); return; }
@@ -459,9 +549,18 @@ var BELAHMA = window.BELAHMA;
     BELAHMA.i18n.apply();
     bind();
     const sess = readSession();
-    state.ok = !!sess;
+    // الجلسة ما تفتحش اللوحة غير لو فيها جلسة إيميل سارية
+    const authOk = !!(sess && sess.auth && sess.auth.access && sess.auth.exp > Date.now());
+    state.ok = !!sess && authOk;
+    if (sess && !authOk) { try { sessionStorage.removeItem(SESSION); } catch (e) {} }
     state.adminPin = (sess && sess.pin) || '';
     BELAHMA.store.setAdminPin(state.adminPin);
+    if (sess && sess.auth && sess.auth.access && sess.auth.exp > Date.now()) {
+      BELAHMA.store.setAuth({ access_token: sess.auth.access, refresh_token: sess.auth.refresh, expires_in: Math.max(60, (sess.auth.exp - Date.now()) / 1000) });
+      state.email = sess.email || '';
+      state.auth = { email: state.email };
+      state.step = 'pin';
+    }
     render();
     if (state.ok) await boot();
     BELAHMA.store.subscribe(() => { if (state.ok && state.view === 'overview') { loadOrders().then(renderView); } });

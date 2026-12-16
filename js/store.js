@@ -15,6 +15,7 @@ BELAHMA.store = (function () {
   const state = { offline: false, mode: (base && KEY && KEY !== 'PLACEHOLDER_KEY') ? 'supabase' : 'local', lastError: null };
   let pollTimer = null, lastSig = '', ordersCache = null, ordersAt = 0;
   let ADMIN_PIN = '', STAFF_TOKEN = '';
+  let AUTH = { access: '', refresh: '', exp: 0 };   // جلسة سوبابيز بعد كود الإيميل
 
   const fire = () => listeners.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -316,7 +317,7 @@ BELAHMA.store = (function () {
       await api.adminWrite('item_sizes', 'delete', itemId, null);
       const rows = (sizes || []).filter(x => x.name_ar).map((x, i) => ({
         item_id: itemId, name_ar: x.name_ar, name_en: x.name_en || x.name_ar,
-        price: Number(x.price || 0), position: i
+        price_delta: Number(x.price || 0), position: i
       }));
       for (const r of rows) await api.adminWrite('item_sizes', 'insert', null, r);
       try { localStorage.removeItem(CACHE); } catch (e) {}
@@ -462,9 +463,11 @@ BELAHMA.store = (function () {
 
     /* ---------- الطباخين: دخول باسم مستخدم وباسورد + ورديات ---------- */
     async rpc(fn, body) {
+      await api.ensureAuth();
+      const bearer = AUTH.access || KEY;
       const res = await fetch(base + '/rest/v1/rpc/' + fn, {
         method: 'POST',
-        headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+        headers: { apikey: KEY, Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
         body: JSON.stringify(body || {})
       });
       const txt = await res.text();
@@ -479,6 +482,66 @@ BELAHMA.store = (function () {
     },
 
     setAdminPin(pin) { ADMIN_PIN = pin || ''; },
+
+    /* ---------- بوابة الإيميل (Supabase Auth OTP) ---------- */
+    setAuth(a) {
+      AUTH = {
+        access: (a && a.access_token) || '',
+        refresh: (a && a.refresh_token) || '',
+        exp: Date.now() + Number((a && a.expires_in) || 3600) * 1000
+      };
+    },
+    authState() { return { access: AUTH.access, refresh: AUTH.refresh, exp: AUTH.exp }; },
+    clearAuth() { AUTH = { access: '', refresh: '', exp: 0 }; },
+    hasAuth() { return !!AUTH.access && Date.now() < AUTH.exp; },
+
+    async ensureAuth() {
+      if (!AUTH.access) return false;
+      if (Date.now() < AUTH.exp - 60000) return true;
+      if (!AUTH.refresh) return false;
+      try {
+        const r = await fetch(base + '/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST',
+          headers: { apikey: KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: AUTH.refresh })
+        });
+        const j = await r.json();
+        if (!r.ok || !j.access_token) return false;
+        api.setAuth(j);
+        return true;
+      } catch (e) { return false; }
+    },
+
+    async sendOtp(email) {
+      const r = await fetch(base + '/auth/v1/otp', {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, create_user: true })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const err = new Error((j && (j.msg || j.message)) || 'مش قادر أبعت الكود');
+        err.status = r.status; err.code = j && j.error_code;
+        throw err;
+      }
+      return true;
+    },
+
+    async verifyOtp(email, code) {
+      const r = await fetch(base + '/auth/v1/verify', {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'email', email: email, token: code })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.access_token) {
+        const err = new Error((j && (j.msg || j.message)) || 'الكود غلط');
+        err.status = r.status; err.code = j && j.error_code;
+        throw err;
+      }
+      api.setAuth(j);
+      return { email: (j.user && j.user.email) || email, exp: AUTH.exp };
+    },
     setStaffToken(tok) { STAFF_TOKEN = tok || ''; },
 
     async staffLogin(username, password) {
