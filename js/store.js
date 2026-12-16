@@ -186,6 +186,8 @@ BELAHMA.store = (function () {
 
     async listOrders(force) {
       if (state.mode === 'local') return [];
+      // من غير جلسة طباخ أو جلسة إدارة مفيش قراءة للطلبات (الزبون مش بيشوف طلبات غيره)
+      if (!STAFF_TOKEN && !AUTH.access) return ordersCache ? clone(ordersCache) : [];
       if (!force && ordersCache && (Date.now() - ordersAt) < 1200) return clone(ordersCache);
       try {
         let rows;
