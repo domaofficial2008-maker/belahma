@@ -381,13 +381,13 @@ var BELAHMA = window.BELAHMA;
 
     if (step === 'email') {
       return `<div class="gate"><div class="gate-card">
-        ${head('لوحة الإدارة', 'اكتب إيميلك وهنبعتلك كود دخول')}
+        ${head('لوحة الإدارة', 'اكتب إيميلك وهنبعتلك لينك دخول على الإيميل')}
         <div class="gate-form">
           <input id="adm_email" type="email" inputmode="email" autocomplete="email" placeholder="الإيميل"
             value="${esc(state.email || '')}" ${state.busy ? 'disabled' : ''}>
         </div>
         <div class="pin-err">${esc(state.err)}</div>
-        <button class="btn gate-btn" data-act="sendotp" ${state.busy ? 'disabled' : ''}>${state.busy ? 'بيبعت…' : 'ابعت الكود'}</button>
+        <button class="btn gate-btn" data-act="sendotp" ${state.busy ? 'disabled' : ''}>${state.busy ? 'بيبعت…' : 'ابعت لينك الدخول'}</button>
         <div class="gate-hint">الكود بيوصل على إيميل صاحب المطعم بس.</div>
       </div></div>`;
     }
