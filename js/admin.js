@@ -392,16 +392,15 @@ var BELAHMA = window.BELAHMA;
       </div></div>`;
     }
 
-    if (step === 'code') {
+    if (step === 'sent') {
       return `<div class="gate"><div class="gate-card">
-        ${head('كود الدخول', 'بعتنالك كود من ٦ أرقام على ' + esc(state.email || ''))}
-        <div class="gate-form">
-          <input id="adm_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="______"
-            style="text-align:center;letter-spacing:8px;font-size:20px" value="${esc(state.code || '')}" ${state.busy ? 'disabled' : ''}>
+        ${head('افتح الإيميل', 'بعتنا لينك دخول على ' + esc(state.email || ''))}
+        <div class="gate-hint" style="text-align:center;font-size:12.5px;line-height:1.9">
+          افتح الرسالة اللي جاتلك من بلحمة ودوس على اللينك،<br>وهترجع تاني على الصفحة دي لوحدها.
         </div>
         <div class="pin-err">${esc(state.err)}</div>
-        <button class="btn gate-btn" data-act="verifyotp" ${state.busy ? 'disabled' : ''}>${state.busy ? 'بيتحقق…' : 'دخول'}</button>
-        <div class="gate-hint"><button class="linkbtn" data-act="resend">مش وصل؟ ابعت تاني</button> · <button class="linkbtn" data-act="backemail">غيّر الإيميل</button></div>
+        <button class="btn gate-btn line" data-act="resend" ${state.busy ? 'disabled' : ''}>${state.busy ? 'بيبعت…' : 'ابعت اللينك تاني'}</button>
+        <div class="gate-hint"><button class="linkbtn" data-act="backemail">غيّر الإيميل</button></div>
       </div></div>`;
     }
 
@@ -417,14 +416,41 @@ var BELAHMA = window.BELAHMA;
     </div></div>`;
   }
 
+  function pickSessionFromUrl() {
+    try {
+      const hash = location.hash || '';
+      const qs = location.search || '';
+      if (hash.indexOf('access_token=') >= 0) {
+        const p = new URLSearchParams(hash.replace(/^#/, ''));
+        const access = p.get('access_token');
+        if (access) {
+          BELAHMA.store.setAuth({ access_token: access, refresh_token: p.get('refresh_token') || '', expires_in: Number(p.get('expires_in') || 3600) });
+          state.auth = { email: '' };
+          state.step = 'pin';
+          state.err = '';
+          history.replaceState(null, '', location.pathname);
+          return true;
+        }
+      }
+      if (qs.indexOf('error_description=') >= 0 || qs.indexOf('error=') >= 0) {
+        const p = new URLSearchParams(qs);
+        state.err = 'اللينك انتهت صلاحيته — اطلب واحد جديد';
+        state.step = 'email';
+        history.replaceState(null, '', location.pathname);
+      }
+    } catch (e) {}
+    return false;
+  }
+
   async function sendOtp() {
     if (state.busy) return;
     const em = (((document.getElementById('adm_email') || {}).value) || state.email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { state.err = 'اكتب إيميل صح'; render(); return; }
     state.busy = true; state.err = ''; render();
     try {
-      await BELAHMA.store.sendOtp(em);
-      state.busy = false; state.step = 'code'; state.code = ''; state.err = ''; render();
+      const back = location.origin + location.pathname;
+      await BELAHMA.store.sendOtp(em, back);
+      state.busy = false; state.step = 'sent'; state.code = ''; state.err = ''; render();
     } catch (e) {
       state.busy = false;
       const wait = /after (\d+) seconds/i.exec(e.message || '');
@@ -548,6 +574,7 @@ var BELAHMA = window.BELAHMA;
   async function init() {
     BELAHMA.i18n.apply();
     bind();
+    pickSessionFromUrl();
     const sess = readSession();
     // الجلسة ما تفتحش اللوحة غير لو فيها جلسة إيميل سارية
     const authOk = !!(sess && sess.auth && sess.auth.access && sess.auth.exp > Date.now());

@@ -514,8 +514,9 @@ BELAHMA.store = (function () {
       } catch (e) { return false; }
     },
 
-    async sendOtp(email) {
-      const r = await fetch(base + '/auth/v1/otp', {
+    async sendOtp(email, redirectTo) {
+      const q = redirectTo ? ('?redirect_to=' + encodeURIComponent(redirectTo)) : '';
+      const r = await fetch(base + '/auth/v1/otp' + q, {
         method: 'POST',
         headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email, create_user: true })
