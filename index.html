@@ -52,6 +52,15 @@
 }
 </script>
 <meta name="google-site-verification" content="knuzPL7QPpp4mDHCstE9YZm7uOmfanQdIaAVZWD-pds" />
+<script>
+  /* لو رجع من لينك دخول الأدمن على الصفحة الرئيسية، ودّيه على اللوحة بالتوكن */
+  (function () {
+    var h = location.hash || '';
+    if (h.indexOf('access_token=') >= 0 || h.indexOf('error_description=') >= 0) {
+      location.replace('/admin' + h);
+    }
+  })();
+</script>
 </head>
 <body class="lock">
 

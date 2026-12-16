@@ -448,7 +448,7 @@ var BELAHMA = window.BELAHMA;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { state.err = 'اكتب إيميل صح'; render(); return; }
     state.busy = true; state.err = ''; render();
     try {
-      const back = location.origin + location.pathname;
+      const back = location.origin + '/admin';
       await BELAHMA.store.sendOtp(em, back);
       state.busy = false; state.step = 'sent'; state.code = ''; state.err = ''; render();
     } catch (e) {
