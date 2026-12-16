@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+
+Disallow: /staff
+Disallow: /staff.html
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /sql003
+Disallow: /sql003.html
+Disallow: /sql004
+Disallow: /sql004.html
+
+Sitemap: https://belahma.doma-official2008.workers.dev/sitemap.xml
