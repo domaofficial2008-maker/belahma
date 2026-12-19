@@ -1,0 +1,239 @@
+{
+ "snapshot_at": "2026-12-19",
+ "source": "supabase public.categories + public.items",
+ "categories": [
+  {
+   "id": "grill",
+   "name_ar": "مشاوي الفحم",
+   "name_en": "Charcoal Grill",
+   "items": [
+    {
+     "name_ar": "مشاوي مشكل بلحمة",
+     "name_en": "Belahma Mixed Grill",
+     "price": "485"
+    },
+    {
+     "name_ar": "كباب بلدي",
+     "name_en": "Baladi Kebab",
+     "price": "340"
+    },
+    {
+     "name_ar": "شيش طاووق",
+     "name_en": "Shish Tawook",
+     "price": "220"
+    },
+    {
+     "name_ar": "ريش ضاني",
+     "name_en": "Lamb Ribs",
+     "price": "390"
+    },
+    {
+     "name_ar": "فرخة مشوية نص",
+     "name_en": "Half Charcoal Chicken",
+     "price": "260"
+    }
+   ]
+  },
+  {
+   "id": "kofta",
+   "name_ar": "كفتة",
+   "name_en": "Kofta",
+   "items": [
+    {
+     "name_ar": "كفتة مشوية",
+     "name_en": "Grilled Kofta",
+     "price": "300"
+    },
+    {
+     "name_ar": "كفتة بالجبنة",
+     "name_en": "Cheese-Stuffed Kofta",
+     "price": "330"
+    },
+    {
+     "name_ar": "كفتة طاجن بالطماطم",
+     "name_en": "Kofta Tagine",
+     "price": "280"
+    },
+    {
+     "name_ar": "كفتة داوود باشا",
+     "name_en": "Dawood Basha",
+     "price": "290"
+    }
+   ]
+  },
+  {
+   "id": "liver",
+   "name_ar": "كبدة وممبار",
+   "name_en": "Liver & Membar",
+   "items": [
+    {
+     "name_ar": "كبدة إسكندراني",
+     "name_en": "Alexandrian Liver",
+     "price": "190"
+    },
+    {
+     "name_ar": "كبدة سادة",
+     "name_en": "Plain Liver",
+     "price": "175"
+    },
+    {
+     "name_ar": "ممبار مقلي",
+     "name_en": "Fried Membar",
+     "price": "210"
+    },
+    {
+     "name_ar": "سجق بلدي",
+     "name_en": "Baladi Sausage",
+     "price": "185"
+    }
+   ]
+  },
+  {
+   "id": "sandwiches",
+   "name_ar": "سندوتشات",
+   "name_en": "Sandwiches",
+   "items": [
+    {
+     "name_ar": "سندوتش كبدة",
+     "name_en": "Liver Sandwich",
+     "price": "95"
+    },
+    {
+     "name_ar": "سندوتش كفتة",
+     "name_en": "Kofta Sandwich",
+     "price": "110"
+    },
+    {
+     "name_ar": "سندوتش سجق",
+     "name_en": "Sausage Sandwich",
+     "price": "90"
+    },
+    {
+     "name_ar": "سندوتش شيش",
+     "name_en": "Shish Sandwich",
+     "price": "120"
+    },
+    {
+     "name_ar": "سندوتش حواوشي",
+     "name_en": "Hawawshi",
+     "price": "105"
+    }
+   ]
+  },
+  {
+   "id": "crepes",
+   "name_ar": "كريب وفطير",
+   "name_en": "Crepes & Feteer",
+   "items": [
+    {
+     "name_ar": "كريب كفتة",
+     "name_en": "Kofta Crepe",
+     "price": "150"
+    },
+    {
+     "name_ar": "كريب فراخ باربكيو",
+     "name_en": "BBQ Chicken Crepe",
+     "price": "145"
+    },
+    {
+     "name_ar": "فطير مشلتت باللحمة",
+     "name_en": "Feteer Meshaltet",
+     "price": "180"
+    }
+   ]
+  },
+  {
+   "id": "sides",
+   "name_ar": "مقبلات وإضافات",
+   "name_en": "Sides",
+   "items": [
+    {
+     "name_ar": "طحينة",
+     "name_en": "Tahini",
+     "price": "30"
+    },
+    {
+     "name_ar": "سلطة بلدي",
+     "name_en": "Baladi Salad",
+     "price": "35"
+    },
+    {
+     "name_ar": "أرز بالشعرية",
+     "name_en": "Rice with Vermicelli",
+     "price": "40"
+    },
+    {
+     "name_ar": "بطاطس مقلية",
+     "name_en": "Fries",
+     "price": "45"
+    }
+   ]
+  },
+  {
+   "id": "drinks",
+   "name_ar": "مشروبات",
+   "name_en": "Drinks",
+   "items": [
+    {
+     "name_ar": "شاي بالنعناع",
+     "name_en": "Mint Tea",
+     "price": "30"
+    },
+    {
+     "name_ar": "عصير قصب",
+     "name_en": "Sugarcane Juice",
+     "price": "35"
+    },
+    {
+     "name_ar": "ليمون بالنعناع",
+     "name_en": "Lemon & Mint",
+     "price": "40"
+    },
+    {
+     "name_ar": "مياه معدنية",
+     "name_en": "Water",
+     "price": "15"
+    }
+   ]
+  },
+  {
+   "id": "desserts",
+   "name_ar": "حلويات",
+   "name_en": "Desserts",
+   "items": [
+    {
+     "name_ar": "أم علي",
+     "name_en": "Om Ali",
+     "price": "85"
+    },
+    {
+     "name_ar": "رز بلبن",
+     "name_en": "Rice Pudding",
+     "price": "60"
+    },
+    {
+     "name_ar": "كريب نوتيلا",
+     "name_en": "Nutella Crepe",
+     "price": "95"
+    }
+   ]
+  },
+  {
+   "id": "offers",
+   "name_ar": "عروض",
+   "name_en": "Offers",
+   "items": [
+    {
+     "name_ar": "عرض العيلة",
+     "name_en": "Family Feast",
+     "price": "850"
+    },
+    {
+     "name_ar": "عرض الفحم المزدوج",
+     "name_en": "Double Charcoal Combo",
+     "price": "590"
+    }
+   ]
+  }
+ ]
+}
