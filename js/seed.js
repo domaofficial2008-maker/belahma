@@ -11,9 +11,9 @@ BELAHMA.seed = {
     tagline_ar: 'من عالم الفحم', tagline_en: 'From the World of Charcoal',
     desc_ar: 'أكل شارع مصري على الفحم، من الكبدة والكفتة للسندوتشات والكريب.',
     desc_en: 'Egyptian street food over live charcoal, from liver and kofta to sandwiches and crepes.',
-    location_ar: '٤٥ شارع الجيش، العتبة، القاهرة', location_en: '45 El Geish St, Ataba, Cairo',
-    maps_url: 'https://maps.google.com/?q=Ataba+Cairo',
-    phone: '0100 000 0000', whatsapp: '201000000000',
+    location_ar: '', location_en: '',
+    maps_url: null,
+    phone: '', whatsapp: '',
     hours: { open: '12:00', close: '02:00' },
     currency: 'ج.م', delivery_fee: 15,
     brand_color: '#ff4d1a'
