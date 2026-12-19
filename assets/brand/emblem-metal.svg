@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="512" height="512" role="img" aria-label="Belahma emblem, metallic">
+  <title>بلحمة — الختم المعدني</title>
+  <defs>
+    <linearGradient id="rim" x1="26" y1="8" x2="134" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FBEFD6"/><stop offset=".22" stop-color="#D3AB6C"/>
+      <stop offset=".44" stop-color="#8A5F2A"/><stop offset=".63" stop-color="#E7CFA0"/>
+      <stop offset=".82" stop-color="#9C7136"/><stop offset="1" stop-color="#6B4A1F"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="80" y1="36" x2="80" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FDF3DC"/><stop offset=".38" stop-color="#EBCB94"/>
+      <stop offset=".78" stop-color="#C08C42"/><stop offset="1" stop-color="#8A5F2A"/>
+    </linearGradient>
+    <radialGradient id="ember" cx="80" cy="88" r="13" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#B6FFF9"/><stop offset=".5" stop-color="#16C6BE"/><stop offset="1" stop-color="#0B6E69"/>
+    </radialGradient>
+    <linearGradient id="spec" x1="34" y1="18" x2="86" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M80 14 L137.2 47 L137.2 113 L80 146 L22.8 113 L22.8 47 Z" fill="none" stroke="url(#rim)" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M80 23.5 L128.9 51.5 L128.9 108.5 L80 136.5 L31.1 108.5 L31.1 51.5 Z" fill="none" stroke="url(#rim)" stroke-width="1.8" opacity=".55" stroke-linejoin="round"/>
+  <path d="M80 38 C80 38 103 66 103 88 C103 104 93 114 80 118 C67 114 57 104 57 88 C57 66 80 38 80 38 Z" fill="url(#flame)"/>
+  <path d="M80 38 C80 38 103 66 103 88 C103 104 93 114 80 118 C67 114 57 104 57 88 C57 66 80 38 80 38 Z" fill="url(#spec)" opacity=".35"/>
+  <circle cx="80" cy="88" r="8.6" fill="url(#ember)"/>
+  <circle cx="80" cy="88" r="8.6" fill="none" stroke="#0A3B39" stroke-width=".8" opacity=".5"/>
+</svg>

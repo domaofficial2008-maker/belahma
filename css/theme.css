@@ -3,18 +3,20 @@
    ===================================================================== */
 :root{
   /* charcoal base */
-  --coal:#08070a; --coal2:#0e0c11; --coal3:#151119; --ash:#1d1822;
-  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
-  --ink:#f7f1ea; --muted:#b3a79d; --dim:#7d7168;
+  --coal:#090A09; --coal2:#0D0E0D; --coal3:#171715; --ash:#1F201C;
+  --line:rgba(229,201,154,.12); --line2:rgba(229,201,154,.26);
+  --ink:#F7F1E8; --muted:#A99C8B; --dim:#776C60;
   /* fire */
-  --ember:#ff4d1a; --flame:#ff8c1a; --gold:#ffd166; --blood:#c1121f;
+  --ember:#F36B25; --flame:#B78A48; --gold:#E5C99A; --blood:#8E2B1B;
+  /* signature */
+  --turq:#16C6BE;
   /* live colour engine (بيتغير مع القسم) */
-  --c1:#ff4d1a; --c2:#ffb020; --glow:#ff6a00;
-  --c1-soft:rgba(255,77,26,.16); --c2-soft:rgba(255,176,32,.12);
+  --c1:#F36B25; --c2:#E5C99A; --glow:#F36B25;
+  --c1-soft:rgba(243,107,37,.16); --c2-soft:rgba(229,201,154,.12);
   --radius:22px; --radius-sm:14px;
   --shadow:0 24px 60px -28px rgba(0,0,0,.95);
-  --font-ar:"SF Arabic","Geeza Pro","Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
-  --font-en:"SF Pro Display","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --font-ar:"Cairo","SF Arabic","Geeza Pro","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+  --font-en:"Manrope","SF Pro Display","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
   --ease:cubic-bezier(.22,.9,.28,1);
   --dur:.5s;
 }

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Belahma app icon">
+  <title>بلحمة — أيقونة</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1B1A17"/><stop offset=".55" stop-color="#0E0E0D"/><stop offset="1" stop-color="#090A09"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="256" cy="300" r="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#16C6BE" stop-opacity=".18"/><stop offset="1" stop-color="#16C6BE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="180" y1="120" x2="340" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FBEFD6"/><stop offset=".22" stop-color="#D3AB6C"/>
+      <stop offset=".44" stop-color="#8A5F2A"/><stop offset=".63" stop-color="#E7CFA0"/>
+      <stop offset=".82" stop-color="#9C7136"/><stop offset="1" stop-color="#6B4A1F"/>
+    </linearGradient>
+    <linearGradient id="fl" x1="256" y1="170" x2="256" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FDF3DC"/><stop offset=".38" stop-color="#EBCB94"/>
+      <stop offset=".78" stop-color="#C08C42"/><stop offset="1" stop-color="#8A5F2A"/>
+    </linearGradient>
+    <radialGradient id="em" cx="256" cy="276" r="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#B6FFF9"/><stop offset=".5" stop-color="#16C6BE"/><stop offset="1" stop-color="#0B6E69"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect x="6" y="6" width="500" height="500" rx="107" fill="none" stroke="#B78A48" stroke-opacity=".22" stroke-width="3"/>
+  <g transform="translate(96 96) scale(2)">
+    <path d="M80 14 L137.2 47 L137.2 113 L80 146 L22.8 113 L22.8 47 Z" fill="none" stroke="url(#rim)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M80 23.5 L128.9 51.5 L128.9 108.5 L80 136.5 L31.1 108.5 L31.1 51.5 Z" fill="none" stroke="url(#rim)" stroke-width="1.8" opacity=".55" stroke-linejoin="round"/>
+    <path d="M80 38 C80 38 103 66 103 88 C103 104 93 114 80 118 C67 114 57 104 57 88 C57 66 80 38 80 38 Z" fill="url(#fl)"/>
+    <circle cx="80" cy="88" r="8.6" fill="url(#em)"/>
+  </g>
+</svg>

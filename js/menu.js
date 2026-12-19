@@ -16,6 +16,11 @@ var BELAHMA = window.BELAHMA;
     ? ((state.menu && state.menu.settings.currency) || 'ج.م')
     : 'EGP';
 
+  const ICON = {
+    cart: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 3.6h2.2l2.3 10.6a1.9 1.9 0 0 0 1.9 1.5h7.6a1.9 1.9 0 0 0 1.9-1.5L20 7H6.2"/><circle cx="9.6" cy="19.4" r="1.35"/><circle cx="17.2" cy="19.4" r="1.35"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+  };
+
   const state = {
     menu: null, activeCat: null, query: '', cart: {}, table: '', note: '',
     custName: '', custPhone: '',
@@ -110,51 +115,142 @@ var BELAHMA = window.BELAHMA;
     return { open: open, at: open ? (s.hours.close) : (s.hours.open) };
   }
 
-  /* ---------- header ---------- */
+  /* ---------- nav ---------- */
   function renderTop() {
     const s = state.menu.settings;
     const st = openStatus(s);
     const count = cartCount();
+    const mark = s.logo_url
+      ? `<img src="${esc(s.logo_url)}" alt="">`
+      : BELAHMA.brand.emblem({ metal: true });
+    const stPill = `<span class="pill ${st.open ? 'live' : 'shut'}"><span class="dot-live"></span>${st.open ? t('open') : t('closed')}${st.at ? ' · ' + (st.open ? t('closesAt', { t: st.at }) : t('opensAt', { t: st.at })) : ''}</span>`;
     $('#top').innerHTML = `
       <div class="top-in">
-        <div class="brand">
-          <div class="logo">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:15px">` : (s.emoji || '🔥')}</div>
-          <div class="brand-txt">
-            <div class="brand-name">${esc(pick(s, 'name'))}</div>
-            <div class="brand-sub">${esc(pick(s, 'tagline'))}</div>
-          </div>
-        </div>
+        <a class="brand" href="#top" data-act="home" aria-label="${esc(pick(s, 'name'))}">
+          <span class="logo">${mark}</span>
+          <span class="brand-txt">
+            <span class="brand-name">${esc(pick(s, 'name'))}</span>
+            <span class="brand-sub">${esc(pick(s, 'tagline'))}</span>
+          </span>
+        </a>
+        <nav class="nav-links" aria-label="${t('navMenu')}">
+          <a href="#top" data-act="home">${t('navHome')}</a>
+          <a href="#menu" data-act="toMenu">${t('navMenu')}</a>
+          <a href="#foot" data-act="toFoot">${t('navLocation')}</a>
+          <a href="#foot" data-act="toFoot">${t('navContact')}</a>
+        </nav>
         <div class="top-actions">
+          <button class="btn-brand primary nav-cta" data-act="order">${t('orderNow')}</button>
           <button class="icon-btn lang-btn" data-act="lang" aria-label="language">${t('langSwitch')}</button>
-          <button class="icon-btn" data-act="search" aria-label="search">🔍</button>
-          <button class="icon-btn" data-act="cart" aria-label="cart">🛒${count ? `<span class="badge-dot">${count}</span>` : ''}</button>
+          <button class="icon-btn" data-act="cart" aria-label="${t('cart')}">${ICON.cart}${count ? `<span class="badge-dot">${count}</span>` : ''}</button>
+          <button class="icon-btn burger" data-act="nav" aria-label="${t('navMenu')}" aria-expanded="false" aria-controls="navsheet">${ICON.menu}</button>
         </div>
       </div>
-      <div class="statusbar ${st.open ? '' : 'closed'}">
-        <span class="dot-live"></span>
-        <span>${st.open ? t('open') : t('closed')}</span>
-        ${st.at ? `<span class="dim">· ${st.open ? t('closesAt', { t: st.at }) : t('opensAt', { t: st.at })}</span>` : ''}
-        <span class="pill">📍 ${esc(pick(s, 'location'))}</span>
-        ${state.table ? `<span class="pill">🍽️ ${t('table')} ${esc(state.table)}</span>` : ''}
+      <div class="nav-sheet" id="navsheet" aria-hidden="true">
+        <div>
+          <a href="#top" data-act="home">${t('navHome')} <span>Home</span></a>
+          <a href="#menu" data-act="toMenu">${t('navMenu')} <span>Menu</span></a>
+          <a href="#foot" data-act="toFoot">${t('navLocation')} <span>Location</span></a>
+          <a href="#foot" data-act="toFoot">${t('navContact')} <span>Contact</span></a>
+        </div>
+        <div class="ns-foot">
+          ${stPill}
+          ${pick(s, 'location') ? `<span class="pill">${esc(pick(s, 'location'))}</span>` : ''}
+          ${state.table ? `<span class="pill">${t('table')} ${esc(state.table)}</span>` : ''}
+        </div>
       </div>`;
   }
 
   /* ---------- hero ---------- */
+  function heroImage() {
+    const cat = (state.menu.categories || []).find(c => c.image_url);
+    if (cat) return cat.image_url;
+    const it = (state.menu.items || []).find(i => i.image_url);
+    return it ? it.image_url : '';
+  }
+
   function renderHero() {
     const s = state.menu.settings;
     const total = state.menu.items.filter(i => i.available).length;
+    const st = openStatus(s);
+    const img = heroImage();
+    const loc = pick(s, 'location');
+    const hours = s.hours && s.hours.open ? `${s.hours.open} – ${s.hours.close}` : '';
+    const embers = Array.from({ length: 10 }, () => {
+      const l = (Math.random() * 100).toFixed(1), d = (9 + Math.random() * 11).toFixed(1), delay = (-Math.random() * 12).toFixed(1), dx = (Math.random() * 70 - 35).toFixed(0);
+      return `<span class="ember" style="left:${l}%;animation-duration:${d}s;animation-delay:${delay}s;--dx:${dx}px"></span>`;
+    }).join('');
     $('#hero').innerHTML = `
-      <div class="hero-glow"></div>
-      <div class="hero-kicker">${esc(s.tagline_en || 'From the World of Charcoal')}</div>
-      <h1 class="hero-title">${esc(pick(s, 'name'))}</h1>
-      <p class="hero-slogan">${esc(pick(s, 'tagline'))} — ${esc(pick(s, 'desc'))}</p>
-      <div class="hero-tags">
-        <span class="pill">🔥 ${t('items', { n: total })}</span>
-        <span class="pill">🍽️ ${state.table ? t('table') + ' ' + esc(state.table) : t('takeaway')}</span>
-        <span class="pill">⏱️ ${state.menu.settings.hours ? state.menu.settings.hours.open + ' – ' + state.menu.settings.hours.close : ''}</span>
+      <div class="hero-media">
+        ${img ? `<img class="hero-img" src="${esc(img)}" alt="" fetchpriority="high" decoding="async">` : ''}
+        <div class="hero-veil"></div>
+        <div class="hero-grain"></div>
       </div>
-      <div class="hero-cta">
-        <button class="btn" data-act="explore">${t('explore')} <span>↓</span></button>
+      ${embers}
+      <div class="hero-inner">
+        <div class="hero-mark">${BELAHMA.brand.emblem({ metal: true, label: pick(s, 'name') })}</div>
+        <p class="hero-kicker">${esc(pick(s, 'tagline'))}</p>
+        <h1 class="hero-title">
+          <span class="t-line">${esc(t('heroT1'))}</span>
+          <span class="t-line accent">${esc(t('heroT2'))}</span>
+        </h1>
+        <p class="hero-en"><bdi>${esc(t('heroAlt'))}</bdi></p>
+        <p class="hero-sub">${esc(pick(s, 'desc'))}</p>
+        <div class="hero-cta">
+          <button class="btn-brand primary" data-act="order">${t('orderNow')}</button>
+          <button class="btn-brand ghost" data-act="toMenu">${t('explore')}</button>
+        </div>
+        <div class="hero-meta">
+          <span class="pill ${st.open ? 'live' : 'shut'}"><span class="dot-live"></span>${st.open ? t('open') : t('closed')}${st.at ? ' · ' + (st.open ? t('closesAt', { t: st.at }) : t('opensAt', { t: st.at })) : ''}</span>
+          ${hours ? `<span class="pill">${esc(hours)}</span>` : ''}
+          <span class="pill">${t('items', { n: total })}</span>
+          ${state.table ? `<span class="pill">${t('table')} ${esc(state.table)}</span>` : ''}
+          ${loc ? `<span class="pill">${esc(loc)}</span>` : ''}
+        </div>
+      </div>
+      <a class="hero-scroll" href="#menu" data-act="toMenu" aria-label="${t('scrollDown')}"><i></i></a>`;
+  }
+
+  /* ---------- footer ---------- */
+  function renderFoot() {
+    const s = state.menu.settings;
+    const st = openStatus(s);
+    const loc = pick(s, 'location');
+    const hours = s.hours && s.hours.open ? `${s.hours.open} – ${s.hours.close}` : '';
+    const tel = String(s.phone || '').replace(/[^0-9+]/g, '');
+    const wa = String(s.whatsapp || '').replace(/[^0-9]/g, '');
+    const social = s.social || {};
+    const socialLinks = Object.keys(social).filter(k => social[k]).map(k =>
+      `<a href="${esc(social[k])}" target="_blank" rel="noopener">${esc(k)}</a>`).join(' ');
+    $('#foot').innerHTML = `
+      <div class="foot-brand">
+        <span class="logo">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="">` : BELAHMA.brand.emblem({ metal: true })}</span>
+        <div><b>${esc(pick(s, 'name'))}</b><i>${esc(pick(s, 'tagline'))}</i></div>
+      </div>
+      <div class="foot-grid">
+        <div>
+          <h4>${t('navLocation')}</h4>
+          <p>${loc ? esc(loc) : t('notSet')}</p>
+          ${s.maps_url ? `<a href="${esc(s.maps_url)}" target="_blank" rel="noopener">${t('openMap')} ↗</a>` : ''}
+        </div>
+        <div>
+          <h4>${t('navContact')}</h4>
+          ${s.phone ? `<a href="tel:${esc(tel)}" dir="ltr">${esc(s.phone)}</a><br>` : `<p>${t('notSet')}</p>`}
+          ${wa ? `<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" dir="ltr">${t('waChat')} ↗</a>` : ''}
+          ${socialLinks}
+        </div>
+        <div>
+          <h4>${t('navHours')}</h4>
+          <p class="hours">${hours ? esc(hours) : t('notSet')}</p>
+          <span class="pill ${st.open ? 'live' : 'shut'}"><span class="dot-live"></span>${st.open ? t('open') : t('closed')}</span>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span>© ${new Date().getFullYear()} ${esc(pick(s, 'name'))}</span>
+        <div class="sp">
+          <button data-act="replayIntro">${t('replayIntro')}</button>
+          <button data-act="lang">${t('langSwitch')}</button>
+        </div>
       </div>`;
   }
 
@@ -346,7 +442,7 @@ var BELAHMA = window.BELAHMA;
       const unit = Number(it.price) + (it.sizes[l.size] ? Number(it.sizes[l.size].delta || 0) : 0)
         + l.extras.reduce((s, i) => s + Number((it.extras[i] || {}).price || 0), 0);
       return `<div class="c-line" style="--s1:${p.s1};--s2:${p.s2}">
-        <div class="ct">${esc(it.emoji)}</div>
+        <div class="ct">${it.image_url ? `<img src="${esc(it.image_url)}" alt="">` : esc(it.emoji)}</div>
         <div><div class="cn">${esc(pick(it, 'name'))}</div>
           ${size || ex ? `<div class="cs">${esc([size, ex].filter(Boolean).join(' · '))}</div>` : ''}
           <div class="cq"><button data-line-dec="${esc(k)}">−</button><span>${l.qty}</span><button data-line-add="${esc(k)}">+</button></div>
@@ -495,6 +591,26 @@ var BELAHMA = window.BELAHMA;
     }
   }
 
+  /* ---------- nav helpers ---------- */
+  function closeNav() {
+    const sh = $('#navsheet');
+    if (!sh) return;
+    sh.classList.remove('on');
+    sh.setAttribute('aria-hidden', 'true');
+    const b = $('.burger'); if (b) b.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('lock');
+  }
+  function navH() {
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--navh');
+    return parseInt(v, 10) || 64;
+  }
+  function scrollToMenu() {
+    const c = $('#cats') || $('#sections');
+    if (!c) return;
+    const y = c.getBoundingClientRect().top + window.scrollY - navH() - 6;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  }
+
   /* ---------- events ---------- */
   function bind() {
     document.addEventListener('click', e => {
@@ -509,6 +625,24 @@ var BELAHMA = window.BELAHMA;
         if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
+      if (d.act === 'nav') {
+        const sh = $('#navsheet');
+        const on = !!sh && !sh.classList.contains('on');
+        if (sh) { sh.classList.toggle('on', on); sh.setAttribute('aria-hidden', on ? 'false' : 'true'); }
+        el.setAttribute('aria-expanded', on ? 'true' : 'false');
+        document.body.classList.toggle('lock', on);
+        return;
+      }
+      if (d.act === 'home') { closeNav(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      if (d.act === 'toMenu') { closeNav(); scrollToMenu(); return; }
+      if (d.act === 'toFoot') { closeNav(); const f = $('#foot'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (d.act === 'order') {
+        closeNav();
+        if (cartCount()) openCart();
+        else { scrollToMenu(); toast(t('pickFirst')); }
+        return;
+      }
+      if (d.act === 'replayIntro') { if (BELAHMA.intro) BELAHMA.intro.replay(); return; }
       if (d.act === 'lang') { BELAHMA.i18n.set(BELAHMA.i18n.other); return; }
       if (d.act === 'search') { const w = $('#searchwrap'); w.hidden = !w.hidden; if (!w.hidden) $('#search').focus(); return; }
       if (d.act === 'cart') { openCart(); return; }
@@ -591,7 +725,7 @@ var BELAHMA = window.BELAHMA;
   }
 
   function renderAll() {
-    renderTop(); renderHero(); renderCats(); renderSections(); renderCartBar();
+    renderTop(); renderHero(); renderCats(); renderSections(); renderFoot(); renderCartBar();
   }
 
   async function init() {
@@ -605,6 +739,11 @@ var BELAHMA = window.BELAHMA;
     state.activeCat = first ? first.id : null;
     if (first) applyTheme(first);
     renderAll();
+    $('#searchwrap').hidden = false;
+    const nav = $('#top');
+    const solid = () => nav && nav.classList.toggle('solid', window.scrollY > 40);
+    window.addEventListener('scroll', solid, { passive: true });
+    solid();
     BELAHMA.i18n.subscribe(() => renderAll());
     BELAHMA.store.subscribe(() => {
       document.getElementById('netbar').hidden = !BELAHMA.store.offline;
@@ -622,7 +761,13 @@ var BELAHMA = window.BELAHMA;
       if (document.getElementById('cartnote')) openCart();
     }, 60000);
     const loader = $('#loader');
-    setTimeout(() => { loader.classList.add('gone'); document.body.classList.remove('lock'); }, 650);
+    if (BELAHMA.intro && BELAHMA.intro.active) {
+      /* المقدمة شغالة: هي اللي هتشيل القفل في الآخر */
+      loader.classList.add('gone');
+      BELAHMA.intro.ready();
+    } else {
+      setTimeout(() => { loader.classList.add('gone'); document.body.classList.remove('lock'); }, 500);
+    }
   }
 
   BELAHMA.menu = { state, init, renderAll, applyTheme, itemPalette, categoryPalette, cartCount, cartTotal, renderTop, renderHero, renderCats, toast };

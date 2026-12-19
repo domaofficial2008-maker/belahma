@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Belahma emblem">
+  <title>بلحمة — الختم</title>
+  <g fill="none" stroke="#B78A48">
+    <path d="M80 14 L137.2 47 L137.2 113 L80 146 L22.8 113 L22.8 47 Z" stroke-width="4.6" stroke-linejoin="round"/>
+    <path d="M80 23.5 L128.9 51.5 L128.9 108.5 L80 136.5 L31.1 108.5 L31.1 51.5 Z" stroke-width="1.7" opacity=".45" stroke-linejoin="round"/>
+  </g>
+  <path fill="#B78A48" fill-rule="evenodd" d="M80 38 C80 38 103 66 103 88 C103 104 93 114 80 118 C67 114 57 104 57 88 C57 66 80 38 80 38 Z M80 79.5 a8.5 8.5 0 1 0 0 17 a8.5 8.5 0 1 0 0 -17 Z"/>
+</svg>
