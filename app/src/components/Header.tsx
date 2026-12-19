@@ -13,9 +13,11 @@ export function Header() {
         <a href="#menu">{lang === 'ar' ? 'المنيو' : 'Menu'}</a>
         <a href="#contact">{t('contact')}</a>
       </nav>
-      <button type="button" className="lang-btn" onClick={toggle} aria-label={t('langLabel')}>
-        {t('langLabel')}
-      </button>
+      <div className="header-actions">
+        <button type="button" className="lang-btn" onClick={toggle} aria-label={t('langLabel')}>
+          {t('langLabel')}
+        </button>
+      </div>
     </header>
   )
 }

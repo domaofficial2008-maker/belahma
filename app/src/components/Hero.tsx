@@ -6,13 +6,18 @@ import * as sound from '../lib/sound'
 const Scene = lazy(() => import('../scene/Scene'))
 
 export function Hero() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [progress, setProgress] = useState(0)
   const [mount3d, setMount3d] = useState(false)
   const [soundOn, setSoundOn] = useState(false)
   const section = useRef<HTMLElement>(null)
   const quality = useMemo(() => detectQuality(), [])
   const three = quality.tier !== 'off'
+  // ?p=0.42 freezes the sequence at a point, for screenshots only
+  const forced = useMemo(() => {
+    const v = new URLSearchParams(location.search).get('p')
+    return v === null ? null : Math.min(1, Math.max(0, Number(v) || 0))
+  }, [])
 
   useEffect(() => {
     if (!three) return
@@ -29,7 +34,7 @@ export function Hero() {
       const vh = window.innerHeight
       const start = el.offsetTop
       const span = Math.max(1, el.offsetHeight - vh)
-      setProgress(Math.min(1, Math.max(0, (window.scrollY - start) / span)))
+      setProgress(forced !== null ? forced : Math.min(1, Math.max(0, (window.scrollY - start) / span)))
     }
     const onScroll = () => { if (!raf) raf = window.requestAnimationFrame(read) }
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -40,12 +45,7 @@ export function Hero() {
       window.removeEventListener('resize', onScroll)
       if (raf) cancelAnimationFrame(raf)
     }
-  }, [])
-
-  const skip = useCallback(() => {
-    const menu = document.getElementById('menu')
-    if (menu) menu.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [])
+  }, [forced])
 
   const toggleSound = useCallback(() => {
     if (sound.isPlaying()) { sound.stop(); setSoundOn(false) }
@@ -61,6 +61,16 @@ export function Hero() {
   return (
     <section ref={section} className="hero" aria-label={t('tagline')}>
       <div className="hero-sticky">
+        <img
+          className="hero-photo"
+          src={import.meta.env.BASE_URL + 'hero/hero-skewers.jpg'}
+          alt=""
+          aria-hidden="true"
+          style={{ opacity: Math.max(0, 1 - progress / 0.16) }}
+          decoding="async"
+        />
+        <div className="hero-photo-scrim" aria-hidden="true" style={{ opacity: Math.max(0, 1 - progress / 0.16) }} />
+
         <div className="hero-canvas" aria-hidden="true">
           {three && mount3d ? (
             <Suspense fallback={null}>
@@ -69,6 +79,11 @@ export function Hero() {
           ) : (
             <div className="poster" />
           )}
+        </div>
+
+        <div className="hero-brand">
+          <img src={import.meta.env.BASE_URL + 'brand/emblem.svg'} alt="" width={62} height={62} />
+          <span className="hero-word">{lang === 'ar' ? 'بلحمة' : 'BELAHMA'}</span>
         </div>
 
         <div className="hero-copy">
@@ -80,13 +95,6 @@ export function Hero() {
         <div className="hero-actions">
           <a className="btn btn-primary" href="#menu">{t('orderNow')}</a>
           <a className="btn btn-ghost" href="#menu">{t('seeMenu')}</a>
-        </div>
-
-        <div className="hero-controls">
-          <button type="button" className="ctrl" onClick={skip}>{t('skipIntro')}</button>
-          <button type="button" className="ctrl" aria-pressed={soundOn} onClick={toggleSound}>
-            {soundOn ? t('soundOff') : t('soundOn')}
-          </button>
         </div>
 
         <div className="scroll-hint" aria-hidden="true">

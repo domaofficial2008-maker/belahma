@@ -1,5 +1,6 @@
+import { Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { Beat01 } from './Beat01'
+import { Stage } from './Stage'
 
 type Props = { progress: number; embers: number; dpr: [number, number] }
 
@@ -11,7 +12,9 @@ export default function Scene({ progress, embers, dpr }: Props) {
       camera={{ position: [0, 2.2, 9], fov: 42, near: 0.1, far: 60 }}
       frameloop="always"
     >
-      <Beat01 progress={progress} embers={embers} />
+      <Suspense fallback={null}>
+        <Stage progress={progress} embers={embers} />
+      </Suspense>
     </Canvas>
   )
 }
