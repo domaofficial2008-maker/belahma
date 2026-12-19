@@ -281,6 +281,24 @@ var BELAHMA = window.BELAHMA;
     }
 
     const canvas = el('introFx');
+    let cine = null;
+    if (canvas && !reduce && BELAHMA.intro3d && BELAHMA.intro3d.supported && BELAHMA.intro3d.supported()) {
+      try {
+        cine = BELAHMA.intro3d.create({
+          canvas: canvas,
+          mobile: Math.min(screen.width, screen.height) < 820 || /Mobi|Android/i.test(navigator.userAgent),
+          onEnd: () => finish(false)
+        });
+      } catch (e) { cine = null; }
+    }
+    if (cine) {
+      root.classList.add('is-3d');
+      if (ui) ui.classList.add('on');
+      cine.start();
+      fx = { stop() { try { cine.stop(); } catch (e) {} } };
+      setTimeout(() => finish(false), 19000);   // حزام أمان لو الجهاز اتلخم
+      return;
+    }
     if (canvas) fx = FX(canvas);
 
     const steps = [

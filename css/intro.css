@@ -110,3 +110,56 @@
 
 /* الزائر اللي شاف المقدمة قبل كده: مفيش وميض */
 html.intro-skip .intro{display:none!important}
+
+/* ---------- النسخة ثلاثية الأبعاد ---------- */
+.intro.is-3d{background:#050403}
+.intro.is-3d .intro-stage{display:none}
+.intro.is-3d .intro-fx{opacity:1}
+.intro.is-3d .intro-ui{background:linear-gradient(0deg,rgba(0,0,0,.55),transparent)}
+
+/* ---------- طبقة الهوية فوق المشهد ثلاثي الأبعاد ---------- */
+.cine{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;pointer-events:none;z-index:2}
+.intro.is-3d .cine{display:flex}
+.cine-emblem,.cine-word,.cine-slogan{position:relative}
+.cine-facade{position:absolute;inset:0;z-index:-1}
+.cine-emblem,.cine-word,.cine-slogan,.cine-facade{opacity:0;transition:opacity 1s ease,transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.cine-emblem{width:clamp(150px,20vw,240px);transform:scale(.82)}
+.cine-emblem img{width:100%;display:block;filter:drop-shadow(0 0 46px rgba(243,107,37,.55))}
+.intro.st-emblem .cine-emblem{opacity:1;transform:scale(1)}
+.cine-word{font-family:'Noto Kufi Arabic',serif;font-weight:900;font-size:clamp(64px,11vw,150px);line-height:.9;letter-spacing:-4px;
+  background:linear-gradient(100deg,#FFF7E6,#E5C99A 38%,#B78A48 66%,#F6EFE1);-webkit-background-clip:text;background-clip:text;color:transparent;
+  transform:translateY(24px);text-shadow:0 0 60px rgba(243,107,37,.25)}
+.intro.st-word .cine-word{opacity:1;transform:none}
+.cine-slogan{font-family:'Cairo',sans-serif;font-weight:700;font-size:clamp(15px,1.9vw,22px);letter-spacing:6px;color:#E5C99A;transform:translateY(16px)}
+.intro.st-slogan .cine-slogan{opacity:.92;transform:none}
+/* المدخل بالليل */
+.cine-facade{inset:0;background:radial-gradient(70% 60% at 50% 42%,#191410,#070706 72%)}
+.intro.st-facade .cine-facade{opacity:1}
+.intro.st-facade .cine-emblem,.intro.st-facade .cine-word,.intro.st-facade .cine-slogan{opacity:0;transition:opacity .7s ease}
+.cf-wall{position:absolute;inset:0;background:radial-gradient(80% 70% at 50% 30%,#141312,#070706 70%)}
+.cf-awning{position:absolute;top:11%;inset-inline:0;height:64px;background:repeating-linear-gradient(90deg,#141513 0 34px,#B78A48 34px 68px);
+  box-shadow:0 24px 60px -20px #000}
+.cf-sign{position:absolute;top:33%;inset-inline:0;margin-inline:auto;width:max-content;display:flex;align-items:center;gap:18px;
+  padding:26px 40px;border:1px solid rgba(183,138,72,.65);background:#08090a;box-shadow:0 0 120px rgba(243,107,37,.45),0 30px 80px -30px #000}
+.cf-sign img{width:78px;height:78px}
+.cf-sign b{font-family:'Noto Kufi Arabic';font-weight:900;font-size:56px;color:#E5C99A;line-height:1}
+.cf-sign i{font-family:'Bebas Neue';font-size:12px;letter-spacing:4px;color:#B78A48;font-style:normal}
+.cf-win{position:absolute;bottom:0;width:23vw;height:31vh;
+  background:
+    radial-gradient(120% 90% at 50% 100%,rgba(255,196,110,.55),rgba(243,107,37,.30) 38%,rgba(120,44,10,.16) 72%,rgba(10,9,8,.9) 100%);
+  border:1px solid rgba(183,138,72,.42);border-bottom:0;
+  box-shadow:0 -1px 0 rgba(255,214,150,.4),0 0 90px 10px rgba(243,107,37,.24),inset 0 -40px 70px -30px rgba(255,170,80,.35);
+  filter:blur(.3px)}
+.cf-win::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.55) 0 1px,transparent 1px 26px),repeating-linear-gradient(90deg,rgba(0,0,0,.5) 0 1px,transparent 1px 30px);opacity:.35}
+.cf-win.w1{inset-inline-start:7vw}.cf-win.w2{inset-inline-end:7vw}
+.cf-door{position:absolute;bottom:0;inset-inline:0;margin-inline:auto;width:13vw;height:35vh;
+  background:linear-gradient(180deg,#0b0b0a 0%,#121110 55%,#1a1512 100%);
+  border:1px solid rgba(183,138,72,.32);border-bottom:0;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.9),0 0 70px rgba(243,107,37,.18)}
+.cf-door::after{content:"";position:absolute;inset-inline:14%;top:14%;bottom:0;
+  background:radial-gradient(80% 60% at 50% 88%,rgba(255,180,90,.42),rgba(243,107,37,.12) 55%,transparent 78%);}
+.cf-ground{position:absolute;bottom:0;inset-inline:0;height:7vh;
+  background:linear-gradient(180deg,rgba(14,12,10,0),rgba(9,8,7,.96) 70%,#060605 100%),
+             radial-gradient(50% 160% at 50% 0%,rgba(243,107,37,.22),transparent 65%)}
+.cf-spill{position:absolute;bottom:0;inset-inline:0;height:34vh;pointer-events:none;
+  background:radial-gradient(46% 100% at 50% 100%,rgba(255,150,60,.20),transparent 70%)}
