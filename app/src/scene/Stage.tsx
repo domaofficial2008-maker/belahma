@@ -3,6 +3,7 @@ import { useFrame, useThree, useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
 import { smokeTexture } from './textures'
 import { coalEmissive } from './coalTex'
+import { signTexture } from './facade'
 
 const BASE = import.meta.env.BASE_URL
 const tex = (f: string) => BASE + 'tex/' + f
@@ -19,26 +20,33 @@ export function Stage({ progress, embers }: Props) {
   const bed = useRef<THREE.Group>(null)
   const grate = useRef<THREE.Group>(null)
   const meat = useRef<THREE.Group>(null)
+  const facade = useRef<THREE.Group>(null)
   const emberPoints = useRef<THREE.Points>(null)
   const glow = useRef<THREE.PointLight>(null)
 
-  const [steelC, steelR, meatC, meatR, crustC, crustN, coalC] = useLoader(THREE.TextureLoader, [
+  const [steelC, steelR, meatC, meatR, crustC, crustN, coalC, brickC, brickN, woodC] = useLoader(THREE.TextureLoader, [
     tex('steel_color.jpg'), tex('steel_rough.jpg'),
     tex('meat_seared_color.jpg'), tex('meat_seared_rough.jpg'),
     tex('meat_crust_color.jpg'), tex('meat_crust_normal.jpg'),
     tex('coal_color.jpg'),
+    tex('brick_color.jpg'), tex('brick_normal.jpg'), tex('wood_color.jpg'),
   ])
 
   useMemo(() => {
-    for (const t of [steelC, steelR, meatC, meatR, crustC, crustN, coalC]) {
+    for (const t of [steelC, steelR, meatC, meatR, crustC, crustN, coalC, brickC, brickN, woodC]) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping
       t.anisotropy = 4
     }
     steelC.colorSpace = THREE.SRGBColorSpace
     meatC.colorSpace = THREE.SRGBColorSpace
     crustC.colorSpace = THREE.SRGBColorSpace
+    brickC.colorSpace = THREE.SRGBColorSpace
+    woodC.colorSpace = THREE.SRGBColorSpace
+    brickC.repeat.set(3, 2)
+    brickN.repeat.set(3, 2)
+    woodC.repeat.set(2, 2)
     coalC.colorSpace = THREE.SRGBColorSpace
-  }, [steelC, steelR, meatC, meatR, crustC, crustN, coalC])
+  }, [steelC, steelR, meatC, meatR, crustC, crustN, coalC, brickC, brickN, woodC])
 
   const chunks = useMemo(() => {
     const out: { p: [number, number, number]; s: number; r: number }[] = []
@@ -77,6 +85,8 @@ export function Stage({ progress, embers }: Props) {
     const p = progress
     const b2 = smooth(0.25, 0.55, p)
     const b3 = smooth(0.55, 0.8, p)
+    const b4 = smooth(0.62, 0.84, p)
+    const b5 = smooth(0.82, 0.98, p)
 
     // aspect fit: a phone is narrow, so hold the whole grill in frame
     const aspect = state.size.width / Math.max(1, state.size.height)
@@ -85,13 +95,13 @@ export function Stage({ progress, embers }: Props) {
     // composed hero shot at p=0, then a slow push and orbit
     const baseX = 0.95, baseY = 2.35, baseZ = 3.6
     const x = (baseX - b2 * 0.55 - b3 * 0.95) * 1
-    const y = baseY - b2 * 0.25 - b3 * 0.3
-    const z = (baseZ - b2 * 0.9 - b3 * 0.5) * fit
+    const y = baseY - b2 * 0.25 - b3 * 0.3 + b4 * 0.1 + b5 * 0.55
+    const z = (baseZ - b2 * 0.9 - b3 * 0.5 + b4 * 0.9 + b5 * 0.6) * fit
     const k = Math.min(1, dt * 2.2)
     camera.position.x += (x - camera.position.x) * k
     camera.position.y += (y - camera.position.y) * k
     camera.position.z += (z - camera.position.z) * k
-    camera.lookAt(0, 0.72 - b2 * 0.04, 0)
+    camera.lookAt(0, 0.72 - b2 * 0.04 + b4 * 1.15 + b5 * 1.35, 0)
     camera.rotation.z = b3 * 0.04
 
     if (bed.current) bed.current.visible = true
@@ -103,6 +113,16 @@ export function Stage({ progress, embers }: Props) {
     }
     if (glow.current) glow.current.intensity = 3.2 + Math.sin(t * 3.1) * 0.35
 
+    if (facade.current) {
+      const on = b5 > 0.02
+      facade.current.visible = on
+      if (on) {
+        facade.current.traverse((o) => {
+          const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
+          if (m && 'opacity' in m) { m.transparent = true; m.opacity = b5 }
+        })
+      }
+    }
     if (emberPoints.current) {
       const attr = emberPoints.current.geometry.getAttribute('position') as THREE.BufferAttribute
       const arr = attr.array as Float32Array
@@ -204,6 +224,55 @@ export function Stage({ progress, embers }: Props) {
           <cylinderGeometry args={[0.008, 0.008, 1.1, 6]} />
           <meshStandardMaterial color="#B9B2A6" metalness={0.9} roughness={0.35} />
         </mesh>
+      </group>
+
+      <group ref={facade} position={[0, 0, -2.4]} visible={false}>
+        <mesh position={[0, 2.2, 0]}>
+          <planeGeometry args={[11, 6.4]} />
+          <meshStandardMaterial map={brickC} normalMap={brickN} color="#4A423A" roughness={0.94} metalness={0.02} transparent />
+        </mesh>
+        <mesh position={[0, 0.2, 0.02]}>
+          <planeGeometry args={[11, 1.2]} />
+          <meshStandardMaterial map={woodC} color="#2A211B" roughness={0.9} transparent />
+        </mesh>
+        {/* doorway with warm light inside */}
+        <mesh position={[0, 1.4, 0.03]}>
+          <planeGeometry args={[2.0, 2.6]} />
+          <meshBasicMaterial color="#FF7A2F" transparent opacity={0.5} />
+        </mesh>
+        <mesh position={[0, 1.4, 0.04]}>
+          <planeGeometry args={[1.78, 2.4]} />
+          <meshBasicMaterial color="#FFB066" transparent opacity={0.35} />
+        </mesh>
+        <pointLight position={[0, 1.5, 0.9]} color="#FF8A3C" intensity={12} distance={7} decay={2} />
+        {/* door jambs and lintel */}
+        {[[-1.12, 1.4, 0.12, 2.9], [1.12, 1.4, 0.12, 2.9]].map((d, i) => (
+          <mesh key={'j' + i} position={[d[0], d[1], 0.06]}>
+            <boxGeometry args={[d[2], d[3], 0.12]} />
+            <meshStandardMaterial map={woodC} color="#241B15" roughness={0.85} transparent />
+          </mesh>
+        ))}
+        <mesh position={[0, 2.86, 0.06]}>
+          <boxGeometry args={[2.36, 0.16, 0.14]} />
+          <meshStandardMaterial map={woodC} color="#241B15" roughness={0.85} transparent />
+        </mesh>
+        {/* dark edges so the wall reads as night */}
+        {[[-4.4, 2.2, 2.2, 6.4], [4.4, 2.2, 2.2, 6.4]].map((d, i) => (
+          <mesh key={'v' + i} position={[d[0], d[1], 0.07]}>
+            <planeGeometry args={[d[2], d[3]]} />
+            <meshBasicMaterial color="#0B0A09" transparent opacity={0.5} />
+          </mesh>
+        ))}
+        <mesh position={[0, 5.1, 0.07]}>
+          <planeGeometry args={[11, 2.4]} />
+          <meshBasicMaterial color="#0B0A09" transparent opacity={0.6} />
+        </mesh>
+        {/* illuminated sign */}
+        <mesh position={[0, 3.35, 0.05]}>
+          <planeGeometry args={[2.5, 0.62]} />
+          <meshBasicMaterial map={signTexture()} transparent opacity={0.95} />
+        </mesh>
+        <spotLight position={[0, 4.2, 2.4]} angle={1.0} penumbra={0.9} intensity={9} color="#FFC98A" distance={11} />
       </group>
 
       <mesh position={[0, 1.85, 0.25]}>

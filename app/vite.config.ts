@@ -9,6 +9,5 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2019',
     cssCodeSplit: false,
-    rollupOptions: { output: { manualChunks: { three: ['three', '@react-three/fiber'] } } },
   },
 })
