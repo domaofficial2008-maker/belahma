@@ -163,12 +163,16 @@ var BELAHMA = window.BELAHMA;
         for (let i = 0; i < 3; i++) {
           const flick = .8 + Math.sin(t * (7 + i * 3.3) + i) * .12 + Math.sin(t * 17.7 + i) * .06;
           const rr = (150 + i * 70) * flick * fl;
-          const g = ctx.createRadialGradient(cx, cy + 40, 0, cx, cy + 40, rr);
-          g.addColorStop(0, 'rgba(255,214,150,' + (.20 * fl) + ')');
-          g.addColorStop(.4, 'rgba(243,120,40,' + (.13 * fl) + ')');
+          ctx.save();
+          ctx.translate(cx, cy + 34);
+          ctx.scale(.8, 1.06);                       // اللهب ممدود لفوق — التدرّج نفسه متمدد، مفيش حدّة
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rr);
+          g.addColorStop(0, 'rgba(255,214,150,' + (.18 * fl) + ')');
+          g.addColorStop(.45, 'rgba(243,120,40,' + (.11 * fl) + ')');
           g.addColorStop(1, 'rgba(180,60,0,0)');
           ctx.fillStyle = g;
-          ctx.beginPath(); ctx.ellipse(cx, cy + 30, rr * .78, rr * 1.05, 0, 0, 6.2832); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, rr, 0, 6.2832); ctx.fill();
+          ctx.restore();
         }
         ctx.restore();
       }
