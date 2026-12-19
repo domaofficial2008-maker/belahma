@@ -18,6 +18,9 @@ var BELAHMA = window.BELAHMA;
 
   const ICON = {
     cart: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 3.6h2.2l2.3 10.6a1.9 1.9 0 0 0 1.9 1.5h7.6a1.9 1.9 0 0 0 1.9-1.5L20 7H6.2"/><circle cx="9.6" cy="19.4" r="1.35"/><circle cx="17.2" cy="19.4" r="1.35"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.8"/></svg>',
+    flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c3.2 3.4 5.6 5.9 5.6 9.1A5.6 5.6 0 0 1 12 18a5.6 5.6 0 0 1-5.6-5.7c0-1.6.7-2.9 1.7-4.2"/><path d="M12 18c1.5 0 2.6-1.1 2.6-2.6 0-1.4-1.3-2.6-2.6-4.2-1.3 1.6-2.6 2.8-2.6 4.2C9.4 16.9 10.5 18 12 18z"/></svg>',
+    tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.3 12.6l-7.7 7.7a1.9 1.9 0 0 1-2.7 0l-6.2-6.2a1.9 1.9 0 0 1-.6-1.4V5.4c0-1 .8-1.8 1.8-1.8h7.3c.5 0 1 .2 1.4.6l6.7 6.7a1.9 1.9 0 0 1 0 1.7z"/><circle cx="8.2" cy="8.2" r="1.3"/></svg>',
     menu: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
   };
 
@@ -347,7 +350,7 @@ var BELAHMA = window.BELAHMA;
     const disc = it.old_price && it.old_price > it.price ? Math.round((1 - it.price / it.old_price) * 100) : 0;
     $('#sheet').innerHTML = `
       <div class="sheet-bg" data-close="1"></div>
-      <div class="sheet-body" style="--s1:${p.s1};--s2:${p.s2};--sg:${p.sg}">
+      <div class="sheet-body d-sheet" style="--s1:${p.s1};--s2:${p.s2};--sg:${p.sg}">
         <div class="sheet-grab"></div>
         <button class="sheet-close" data-close="1">✕</button>
         <div class="d-hero">${it.image_url ? `<img src="${esc(it.image_url)}" alt="">` : esc(it.emoji)}</div>
@@ -356,9 +359,9 @@ var BELAHMA = window.BELAHMA;
           <div class="d-en">${esc(pick(it, 'name') === it.name_ar ? it.name_en : it.name_ar)}</div>
           <div class="d-desc">${esc(pick(it, 'desc'))}</div>
           <div class="d-meta">
-            ${it.prep_time ? `<span class="pill">⏱️ ${t('prepTime', { n: it.prep_time })}</span>` : ''}
-            ${it.calories ? `<span class="pill">🔥 ${t('kcal', { n: it.calories })}</span>` : ''}
-            ${disc ? `<span class="pill">🏷️ ${t('discount', { n: disc })}</span>` : ''}
+            ${it.prep_time ? `<span class="pill">${ICON.clock} ${t('prepTime', { n: it.prep_time })}</span>` : ''}
+            ${it.calories ? `<span class="pill">${ICON.flame} ${t('kcal', { n: it.calories })}</span>` : ''}
+            ${disc ? `<span class="pill">${ICON.tag} ${t('discount', { n: disc })}</span>` : ''}
           </div>
           <div class="d-price"><b data-price>${money(it.price)}</b><span class="dim">${esc(cur())}</span>
             ${disc ? `<span class="old-price">${money(it.old_price)}</span>` : ''}</div>
@@ -376,6 +379,7 @@ var BELAHMA = window.BELAHMA;
             <textarea data-dnote placeholder="${esc(t('notesPlaceholder'))}"></textarea></div>
         </div>
         <div class="d-actions">
+          <div class="dq"><button data-dq="-1" aria-label="−">−</button><span data-dqty>1</span><button data-dq="1" aria-label="+">+</button></div>
           <button class="btn" data-dadd ${it.available ? '' : 'disabled'}>
             ${it.available ? t('add') + ' · ' : t('soldOut')}<span data-dtotal>${money(it.price)}</span>
           </button>
@@ -393,10 +397,15 @@ var BELAHMA = window.BELAHMA;
     return (Number(it.price) + size + ex) * d.qty;
   }
   function refreshDetailPrice() {
+    const d = state.detail; if (!d) return;
+    const it = state.menu.items.find(i => i.id === d.id); if (!it) return;
+    const size = it.sizes[d.size] ? Number(it.sizes[d.size].delta || 0) : 0;
+    const ex = d.extras.reduce((s, i2) => s + Number((it.extras[i2] || {}).price || 0), 0);
+    const unit = Number(it.price) + size + ex;
     const el = $('#sheet [data-dtotal]');
-    if (el) el.textContent = money(detailTotal());
+    if (el) el.textContent = money(unit * d.qty);
     const pr = $('#sheet [data-price]');
-    if (pr) pr.textContent = money(detailTotal());
+    if (pr) pr.textContent = money(unit);
   }
 
   function addDetailToCart() {
@@ -614,7 +623,7 @@ var BELAHMA = window.BELAHMA;
   /* ---------- events ---------- */
   function bind() {
     document.addEventListener('click', e => {
-      const el = e.target.closest('[data-act],[data-cat],[data-open],[data-add],[data-cart-add],[data-cart-dec],[data-line-add],[data-line-dec],[data-size],[data-extra],[data-dadd],[data-close]');
+      const el = e.target.closest('[data-act],[data-cat],[data-open],[data-add],[data-cart-add],[data-cart-dec],[data-line-add],[data-line-dec],[data-size],[data-extra],[data-dadd],[data-dq],[data-close]');
       if (!el) return;
       const d = el.dataset;
       if (d.cat) {
@@ -648,6 +657,13 @@ var BELAHMA = window.BELAHMA;
       if (d.act === 'cart') { openCart(); return; }
       if (d.act === 'explore') { const s = $('#sec-' + state.activeCat); if (s) s.scrollIntoView({ behavior: 'smooth' }); return; }
       if (d.act === 'submit') { submitOrder(); return; }
+      if (d.dq) {
+        const d2 = state.detail; if (!d2) return;
+        d2.qty = Math.max(1, Math.min(99, d2.qty + Number(d.dq)));
+        const q = $('#sheet [data-dqty]'); if (q) q.textContent = d2.qty;
+        refreshDetailPrice();
+        return;
+      }
       if (d.open) { openDetail(d.open); return; }
       if (d.close !== undefined) { closeSheet(); return; }
       if (d.cartAdd) {

@@ -1,0 +1,56 @@
+/* =====================================================================
+   Belahma — brand layer over the customer menu (phase 2)
+   Charcoal surfaces, bronze hairlines, champagne prices, ember action.
+   ===================================================================== */
+.cats{top:var(--navh,64px);background:linear-gradient(180deg,rgba(9,10,9,.97),rgba(9,10,9,.84));
+  border-bottom:1px solid rgba(183,138,72,.14)}
+.cat{background:none;border:0;border-radius:0;padding:11px 2px;color:#8f8a81;
+  border-bottom:2px solid transparent;gap:0}
+.cat .ci{display:none}
+.cat>span{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap}
+.cat .cn{font-size:13px;letter-spacing:0;text-transform:none;opacity:.9;font-weight:700}
+.cat>span{font-size:10px;opacity:.45}
+.cat.on{background:none;box-shadow:none;color:var(--champagne);border-bottom-color:var(--bronze);transform:none}
+.cat.on .cn{opacity:.7}
+
+.sec-head{margin-bottom:16px}
+.sec-em{background:#101110;border-radius:11px;font-size:17px;
+  box-shadow:inset 0 0 0 1px rgba(183,138,72,.32),0 10px 24px -18px #000}
+.sec-title{font-family:var(--font-display,inherit);letter-spacing:-.2px}
+.sec-line{background:linear-gradient(90deg,rgba(183,138,72,.55),rgba(183,138,72,0));opacity:1}
+
+.item{background:linear-gradient(180deg,rgba(24,24,22,.94),rgba(12,13,12,.96));
+  border:1px solid rgba(183,138,72,.16);border-radius:18px}
+.item::before{display:none}
+.item:hover{border-color:rgba(183,138,72,.4);box-shadow:0 24px 54px -34px #000;transform:translateY(-2px)}
+.thumb{border-radius:12px;box-shadow:inset 0 0 0 1px rgba(183,138,72,.22)}
+.thumb::after{background:linear-gradient(200deg,rgba(255,255,255,.06),transparent 42%),
+  linear-gradient(0deg,rgba(9,10,9,.5),transparent 60%)}
+.item-en{letter-spacing:.5px;text-transform:uppercase;font-size:10px}
+.price{color:var(--champagne)}
+.price small{opacity:.55;letter-spacing:.5px}
+.add{background:linear-gradient(135deg,#F36B25,#cf5318);color:#1b0d05;border-radius:11px;
+  box-shadow:0 12px 24px -14px rgba(243,107,37,.9)}
+.qty{background:rgba(0,0,0,.5);border-color:rgba(183,138,72,.24)}
+.qty button{color:var(--champagne)}
+
+/* detail sheet: fixed image, scrolling body, pinned action bar */
+.d-sheet{display:flex;flex-direction:column;overflow:hidden}
+.d-sheet .d-hero{flex:0 0 236px;height:236px}
+.d-sheet .d-body{flex:1 1 auto;overflow-y:auto;padding-bottom:18px}
+.d-sheet .d-actions{position:static;margin-top:0;border-top:1px solid rgba(183,138,72,.18);
+  background:rgba(11,12,11,.97);align-items:center}
+.d-sheet .d-name{font-family:var(--font-display,inherit)}
+.d-price b{color:var(--champagne);font-variant-numeric:tabular-nums}
+.d-meta .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  font-size:11.5px;letter-spacing:.3px;color:var(--champagne);background:rgba(183,138,72,.08);
+  border:1px solid rgba(183,138,72,.26)}
+.d-meta .pill svg{width:13px;height:13px;opacity:.75}
+.opt{border-radius:12px}
+.opt.on{border-color:rgba(183,138,72,.6);background:rgba(183,138,72,.08);box-shadow:none}
+.opt.on .oi{background:var(--bronze);border-color:var(--bronze);color:#140c05}
+.dq{display:flex;align-items:center;gap:4px;border:1px solid rgba(183,138,72,.3);border-radius:14px;padding:4px}
+.dq button{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:16px;
+  font-weight:900;color:var(--champagne)}
+.dq span{min-width:24px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.cartbar-in{border-color:rgba(183,138,72,.3);background:linear-gradient(135deg,rgba(30,30,28,.96),rgba(14,15,14,.94))}
