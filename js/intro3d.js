@@ -81,23 +81,24 @@ void main(){
 
 /* ---------------- coal bed ---------------- */
 const COAL_FRAG = NOISE + `
-uniform float uTime, uHeat;
+uniform float uTime, uHeat, uSeamK;
 varying vec2 vUv;
 void main(){
-  vec2 uv = vUv * 9.0;
+  vec2 uv = vUv * 13.0;
   float n  = fbm3(vec3(uv, uTime*0.05));
   float n2 = fbm3(vec3(uv*2.1 + n*0.9, uTime*0.07));
-  float ridge = abs(n2);
-  float seam  = 1.0 - smoothstep(0.006, 0.038, ridge);      // thin glowing crack lines
-  float chunk = smoothstep(0.03, 0.26, ridge);              // the faces of the chunks
+  // seam network from a guaranteed zero-crossing function (abs(sin)) so the cracks always exist
+  float s1 = abs(sin((n2 * 0.85 + n * 0.35) * 7.5));
+  float seam  = 1.0 - smoothstep(0.0, 0.30, s1);
+  float chunk = smoothstep(0.08, 0.75, s1);
   vec3 base = mix(vec3(0.010,0.009,0.008), vec3(0.052,0.040,0.034), chunk * (0.55 + n*0.8));
   // heat pools toward the middle of the bed and drops off at the edges
   float rad = length(vUv - 0.5) * 1.5;
-  float heat = uHeat * (0.30 + 0.70 * smoothstep(1.0, 0.15, rad));
+  float heat = uHeat * smoothstep(1.02, 0.05, rad);
   vec3 hot = mix(vec3(1.0,0.16,0.02), vec3(1.0,0.62,0.20), pow(clamp(n*0.5+0.5,0.0,1.0), 1.6));
   vec3 col = base;
-  float patch = smoothstep(0.30, 0.80, fbm3(vec3(uv*0.30, 3.0)));
-  col += hot * (seam * 0.50 + pow(seam, 3.0) * 0.65) * heat * (0.25 + 0.95 * patch);
+  float pmask = smoothstep(0.28, 0.72, fbm3(vec3(uv*0.22, 3.0)));
+  col += hot * (seam * 0.95 + pow(seam, 3.0) * 1.10) * heat * (0.20 + 0.95 * pmask) * uSeamK;
   col += hot * 0.03 * heat * clamp(0.55 + 0.45 * n, 0.0, 1.0);
   col += hot * 0.02 * heat * smoothstep(0.35, 1.0, n2);
   gl_FragColor = vec4(col, 1.0);
@@ -251,7 +252,7 @@ export function createIntro(opts) {
   if (opts.canvas) opts.canvas.style.display = 'none';
   host.insertBefore(canvas, opts.canvas || null);
   const mobile = !!opts.mobile;
-  const NO = (() => { const m = /[?&]no=([a-z,]+)/.exec(location.search); return m ? m[1].split(',') : []; })();
+  const NO = [];
   const freeze = (() => { const m = /[?&]t=([0-9.]+)/.exec(location.search); return m ? Math.min(0.999, parseFloat(m[1])) : null; })();
   const W = () => canvas.clientWidth || window.innerWidth;
   const H = () => canvas.clientHeight || window.innerHeight;
@@ -426,7 +427,7 @@ export function createIntro(opts) {
 
   /* ---------- grill: coal bed + bars + meat ---------- */
   const grill = new THREE.Group(); grill.position.set(0, 0, -10); scene.add(grill);
-  const coalMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uHeat: { value: 0 } }, vertexShader: VS, fragmentShader: COAL_FRAG });
+  const coalMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uHeat: { value: 0 }, uSeamK: { value: 0.70 } }, vertexShader: VS, fragmentShader: COAL_FRAG });
   const coal = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), coalMat);
   coal.rotation.x = -Math.PI / 2; coal.position.y = 0.05; grill.add(coal);
 
@@ -443,11 +444,11 @@ export function createIntro(opts) {
       void main(){
         float facing = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
         vec3 charcoal = mix(vec3(0.012,0.010,0.009), vec3(0.042,0.033,0.028), facing);
-        vec3 emberCol = mix(vec3(0.85,0.10,0.02), vec3(1.0,0.55,0.14), vHot);
+        vec3 emberCol = mix(vec3(0.80,0.09,0.02), vec3(1.0,0.42,0.08), vHot);
         // heat lives in the crevices (faces turned away from the camera) and on the hottest chunks
         float crevice = 1.0 - facing;
         float glow = (vHot * 0.85 + crevice * 0.35 * vHot) * uHeat;
-        vec3 col = charcoal + emberCol * glow * (1.4 + 0.25 * sin(uTime * 3.1 + vHot * 40.0));
+        vec3 col = charcoal + emberCol * glow * (0.75 + 0.18 * sin(uTime * 3.1 + vHot * 40.0));
         gl_FragColor = vec4(col, 1.0);
       }`
   });
