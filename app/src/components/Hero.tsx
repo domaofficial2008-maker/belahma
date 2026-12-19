@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { detectQuality } from '../lib/quality'
+import { SceneBoundary } from './SceneBoundary'
 import * as sound from '../lib/sound'
 
 const Scene = lazy(() => import('../scene/Scene'))
@@ -73,9 +74,11 @@ export function Hero() {
 
         <div className="hero-canvas" aria-hidden="true">
           {three && mount3d ? (
-            <Suspense fallback={null}>
-              <Scene progress={progress} embers={quality.embers} dpr={quality.dpr} />
-            </Suspense>
+            <SceneBoundary fallback={<div className="poster" />}>
+              <Suspense fallback={null}>
+                <Scene progress={progress} embers={quality.embers} dpr={quality.dpr} />
+              </Suspense>
+            </SceneBoundary>
           ) : (
             <div className="poster" />
           )}
