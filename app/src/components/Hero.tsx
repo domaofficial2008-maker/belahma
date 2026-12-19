@@ -61,14 +61,14 @@ export function Hero() {
     if (!v) return
     if (embersOpacity > 0.01) void v.play().catch(() => {})
     else v.pause()
-  }, [embersOpacity])
+  }, [embersOpacity, videosReady])
 
   useEffect(() => {
     const v = grillRef.current
     if (!v) return
     if (grillOpacity > 0.01) void v.play().catch(() => {})
     else v.pause()
-  }, [grillOpacity])
+  }, [grillOpacity, videosReady])
 
   const beat = progress < 0.22 ? 1 : progress < 0.45 ? 2 : progress < 0.7 ? 3 : progress < 0.88 ? 4 : 5
   const lineA =
