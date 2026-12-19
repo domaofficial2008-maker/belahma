@@ -250,7 +250,7 @@ function panelInterior() {
   const cam = new THREE.PerspectiveCamera(40, W / H, 0.1, 200);
   cam.position.set(0, 9.5, 34); cam.lookAt(0, 5.0, -8);
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshStandardMaterial({ color: 0x8f7150, roughness: 0.62 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshStandardMaterial({ color: 0x6b5340, roughness: 0.68 }));
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
   const back = new THREE.Mesh(new THREE.BoxGeometry(46, 22, 1), mat('brick', { rx: 8, ry: 4, props: { color: 0xc9b096 } }));
   back.position.set(0, 11, -15); scene.add(back);
@@ -266,7 +266,7 @@ function panelInterior() {
   const counter = new THREE.Mesh(new THREE.BoxGeometry(26, 3.6, 4.6), mat('wood', { rx: 3, ry: 1, props: { color: 0x8a5f3c } }));
   counter.position.set(0, 1.8, -8.5); scene.add(counter);
   const counterTop = new THREE.Mesh(new THREE.BoxGeometry(26.6, 0.42, 5.0),
-    new THREE.MeshStandardMaterial({ color: 0x8a7058, roughness: 0.55, metalness: 0.05 }));
+    new THREE.MeshStandardMaterial({ color: 0x6b5544, roughness: 0.65, metalness: 0.04 }));
   counterTop.position.set(0, 3.8, -8.5); scene.add(counterTop);
 
   const grill = new THREE.Mesh(new THREE.BoxGeometry(14, 3.0, 3.6), new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.55, metalness: 0.55 }));
@@ -288,18 +288,18 @@ function panelInterior() {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 13, 10), barMat);
     b.rotation.z = Math.PI / 2; b.position.set(0, 4.12, -13.6 + i * 0.28); scene.add(b);
   }
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(15, 2.4, 4.2), new THREE.MeshStandardMaterial({ color: 0x2a2521, roughness: 0.6, metalness: 0.5 }));
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(15, 2.4, 4.2), new THREE.MeshStandardMaterial({ color: 0x1d1916, roughness: 0.7, metalness: 0.4 }));
   hood.position.set(0, 9.6, -12.4); scene.add(hood);
-  const bedGlow = new THREE.PointLight(0xff7a22, 300, 22, 2); bedGlow.position.set(0, 4.4, -13.2); scene.add(bedGlow);
+  const bedGlow = new THREE.PointLight(0xff7a22, 150, 15, 2); bedGlow.position.set(0, 3.6, -14.2); scene.add(bedGlow);
 
   // ---- tables, warm pools, seated silhouettes ----
-  const tableMat = mat('wood', { rx: 2, ry: 2, props: { color: 0x966b45 } });
+  const tableMat = mat('wood', { rx: 2, ry: 2, props: { color: 0xa87a52 } });
   const poolTex = canvasTex(256, 256, (g, w, h) => {
     const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
     rg.addColorStop(0, 'rgba(255,200,140,0.75)'); rg.addColorStop(0.5, 'rgba(255,150,70,0.28)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = rg; g.fillRect(0, 0, w, h);
   });
-  const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false });
+  const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
   const figureMat = new THREE.MeshStandardMaterial({ color: 0x0d0a09, roughness: 1.0 });
 
   function diner(x, z) {
@@ -319,10 +319,8 @@ function panelInterior() {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 3.1, 12),
       new THREE.MeshStandardMaterial({ color: 0x1a1512, roughness: 0.6, metalness: 0.4 }));
     stem.position.set(x, 1.55, z); scene.add(stem);
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7.6), poolMat);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), poolMat);
     pool.rotation.x = -Math.PI / 2; pool.position.set(x, 3.3, z); scene.add(pool);
-    const floorPool = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), poolMat);
-    floorPool.rotation.x = -Math.PI / 2; floorPool.position.set(x, 0.03, z + 1); scene.add(floorPool);
     diner(x - 2.0, z - 3.6);
     diner(x + 1.9, z - 3.8);
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 6, 6), new THREE.MeshStandardMaterial({ color: 0x1a1512 }));
@@ -332,15 +330,24 @@ function panelInterior() {
     shade.position.set(x, 10.4, z); scene.add(shade);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffb877 }));
     bulb.position.set(x, 9.7, z); scene.add(bulb);
-    const pl = new THREE.PointLight(0xffb46a, 320, 26, 2); pl.position.set(x, 9.4, z); scene.add(pl);
+    const pl = new THREE.PointLight(0xffb46a, 260, 26, 2); pl.position.set(x, 9.4, z); scene.add(pl);
   });
 
-  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x5c3c26, 3.6));
-  scene.add(new THREE.AmbientLight(0xffe6cc, 1.7));
-  const dir = new THREE.DirectionalLight(0xfff0dc, 1.7); dir.position.set(3, 14, 22); scene.add(dir);
-  const counterLight = new THREE.PointLight(0xffd9a8, 300, 22, 1.6); counterLight.position.set(0, 9.2, -5.5); scene.add(counterLight);
-  const wash = new THREE.PointLight(0xffe0bc, 900, 36, 1.5); wash.position.set(0, 12, 8); scene.add(wash);
-  return { scene, cam, bloom: 0.05, exp: 1.55 };
+  const cCord = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 6, 6), new THREE.MeshStandardMaterial({ color: 0x1a1512 }));
+  cCord.position.set(0, 14.2, -5.5); scene.add(cCord);
+  const cShade = new THREE.Mesh(new THREE.ConeGeometry(2.0, 1.7, 22, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x33241a, roughness: 0.7, metalness: 0.35, side: THREE.DoubleSide }));
+  cShade.position.set(0, 11.1, -5.5); scene.add(cShade);
+  const cBulb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffb877 }));
+  cBulb.position.set(0, 10.4, -5.5); scene.add(cBulb);
+  const cPool = new THREE.PointLight(0xffb46a, 150, 22, 2); cPool.position.set(0, 10.4, -5.5); scene.add(cPool);
+
+  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x5c3c26, 2.6));
+  scene.add(new THREE.AmbientLight(0xffe6cc, 1.0));
+  const dir = new THREE.DirectionalLight(0xfff0dc, 1.2); dir.position.set(3, 14, 22); scene.add(dir);
+  const counterLight = new THREE.PointLight(0xffd9a8, 150, 18, 1.6); counterLight.position.set(0, 8.6, -3.5); scene.add(counterLight);
+  const wash = new THREE.PointLight(0xffe0bc, 550, 34, 1.5); wash.position.set(0, 12, 8); scene.add(wash);
+  return { scene, cam, bloom: 0.05, exp: 1.52 };
 }
 
 function panelMenuBoard(menu) {
