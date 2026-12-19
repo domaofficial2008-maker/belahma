@@ -73,6 +73,7 @@ BELAHMA.store = (function () {
   });
   const toOrder = r => ({
     id: r.id, code: r.code, table: r.table_number || '', note: r.note || '',
+    custName: r.customer_name || '', custPhone: r.customer_phone || '',
     subtotal: Number(r.subtotal || 0), delivery: Number(r.delivery_fee || 0),
     total: Number(r.total || 0), currency: r.currency || cfg.currency,
     status: r.status || 'new', createdAt: new Date(r.created_at).getTime(),
@@ -179,10 +180,14 @@ BELAHMA.store = (function () {
         item_id: l.item_id || null, qty: Number(l.qty || 1),
         size_ar: l.size_ar || '', size_en: l.size_en || '', extras: l.extras || [], note: l.note || ''
       }));
-      const r = await api.rpc('place_order', { p_table: order.table || null, p_note: order.note || '', p_lang: BELAHMA.i18n.lang, p_items: items });
+      const r = await api.rpc('place_order', {
+        p_table: order.table || null, p_name: order.name || '', p_phone: order.phone || '',
+        p_note: order.note || '', p_lang: BELAHMA.i18n.lang, p_items: items
+      });
       if (!r || !r.ok) throw new Error((r && r.error) || 'مش قادر أسجّل الطلب');
       setOffline(false); ordersCache = null;
-      return { id: r.id, code: r.code, total: Number(r.total || 0), table: order.table || '' };
+      return { id: r.id, code: r.code, total: Number(r.total || 0), table: order.table || '',
+               name: r.customer_name || '', phone: r.customer_phone || '' };
     },
 
     async listOrders(force) {

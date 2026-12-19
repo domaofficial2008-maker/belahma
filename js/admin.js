@@ -195,6 +195,9 @@ var BELAHMA = window.BELAHMA;
         <h3>🕒 آخر الطلبات</h3>
         ${state.orders.slice(0, 6).map(o => `<div class="li">
           <div><div class="nm">${esc(o.code)} · ${o.table ? 'ترابيزة ' + esc(o.table) : 'تيك أواي'}</div>
+            <div class="sub">${o.custName || o.custPhone
+              ? esc(o.custName || '—') + (o.custPhone ? ' · ' + esc(o.custPhone) : '')
+              : 'من غير اسم ورقم'}</div>
             <div class="sub">${new Date(o.createdAt).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</div></div>
           <div class="sp"><span class="sub">${esc(ST_AR[o.status] || o.status)}</span><b>${money(o.total)}</b></div></div>`).join('') || '<div class="empty">مفيش طلبات لسه</div>'}
       </div>

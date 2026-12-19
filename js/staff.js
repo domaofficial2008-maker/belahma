@@ -189,6 +189,10 @@ var BELAHMA = window.BELAHMA;
         <span class="ostatus">${st.label}</span>
         <span class="otime">${ago(o.createdAt)}</span></div>
       <div class="otable">${o.table ? 'ترابيزة <b>' + esc(o.table) + '</b>' : '<b>تيك أواي</b>'}</div>
+      ${(o.custName || o.custPhone) ? `<div class="ocust">
+        <span class="ocn">👤 <b>${esc(o.custName || '—')}</b></span>
+        ${o.custPhone ? `<a class="ocp" href="tel:${esc(o.custPhone)}">📞 ${esc(o.custPhone)}</a>` : ''}
+      </div>` : ''}
       <ul class="oitems">${lines}</ul>
       ${o.note ? `<div class="onote">📝 ${esc(o.note)}</div>` : ''}
       <div class="ototal"><span>الإجمالي</span><span>${money(o.total)} ${esc(cur())}</span></div>

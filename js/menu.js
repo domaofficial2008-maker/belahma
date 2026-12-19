@@ -18,8 +18,23 @@ var BELAHMA = window.BELAHMA;
 
   const state = {
     menu: null, activeCat: null, query: '', cart: {}, table: '', note: '',
+    custName: '', custPhone: '',
     detail: null, sending: false
   };
+
+  /* ---------- اسم ورقم الزبون ---------- */
+  const arDigits = '٠١٢٣٤٥٦٧٨٩';
+  function normPhone(v) {
+    return String(v == null ? '' : v)
+      .replace(/[٠-٩]/g, d => String(arDigits.indexOf(d)))
+      .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .replace(/[^0-9]/g, '')
+      .replace(/^0020/, '')
+      .replace(/^20(?=1[0-9]{9}$)/, '')
+      .replace(/^1(?=0[0-9]{9}$)/, '0');
+  }
+  const validPhone = v => /^01[0125][0-9]{8}$/.test(normPhone(v));
+  const validName = v => String(v || '').trim().length >= 2 && !/^[0-9\s\p{P}\p{S}]+$/u.test(String(v).trim());
 
   /* ---------- colour helpers ---------- */
   function hexToHsl(hex) {
@@ -332,6 +347,14 @@ var BELAHMA = window.BELAHMA;
         <div class="c-head"><h3>${t('cart')}</h3>
           <span class="pill">${state.table ? t('table') + ' ' + esc(state.table) : t('takeaway')}</span></div>
         ${keys.length ? `<div class="c-lines">${lines}</div>` : `<div class="empty"><span class="em">🛒</span>${t('emptyCart')}</div>`}
+        <div class="c-cust">
+          <label class="c-field"><span>${t('yourName')} *</span>
+            <input id="custname" autocomplete="name" value="${esc(state.custName)}" placeholder="${esc(t('yourNameHint'))}"></label>
+          <label class="c-field"><span>${t('yourPhone')} *</span>
+            <input id="custphone" type="tel" inputmode="numeric" autocomplete="tel" value="${esc(state.custPhone)}" placeholder="01xxxxxxxxx"></label>
+          <div class="c-err" id="custerr" hidden></div>
+          <div class="c-hint">${t('contactHint')}</div>
+        </div>
         <div class="c-note"><textarea id="cartnote" placeholder="${esc(t('notesPlaceholder'))}">${esc(state.note || '')}</textarea></div>
         <div class="c-sum">
           <div class="c-row"><span>${t('subtotal')}</span><span class="money">${money(sub)}</span></div>
@@ -349,6 +372,21 @@ var BELAHMA = window.BELAHMA;
     if (state.sending) return;
     const noteEl = document.getElementById('cartnote');
     if (noteEl) state.note = noteEl.value;
+    const nameEl = document.getElementById('custname');
+    const phoneEl = document.getElementById('custphone');
+    if (nameEl) state.custName = nameEl.value;
+    if (phoneEl) state.custPhone = phoneEl.value;
+    // الاسم والرقم شرط: مفيش طلب من غيرهم
+    if (!validName(state.custName)) {
+      cartError(t('nameRequired'));
+      if (nameEl) nameEl.focus();
+      return;
+    }
+    if (!validPhone(state.custPhone)) {
+      cartError(t('phoneInvalid'));
+      if (phoneEl) phoneEl.focus();
+      return;
+    }
     const items = Object.keys(state.cart).map(k => {
       const l = state.cart[k], it = state.menu.items.find(i => i.id === l.itemId);
       const size = it && it.sizes[l.size] ? it.sizes[l.size] : null;
@@ -368,6 +406,7 @@ var BELAHMA = window.BELAHMA;
     try {
       const rec = await BELAHMA.store.createOrder({
         table: state.table, note: state.note, items: items,
+        name: String(state.custName || '').trim(), phone: normPhone(state.custPhone),
         subtotal: sub, delivery: fee, total: sub + fee, currency: state.menu.settings.currency
       });
       state.cart = {}; state.note = '';
@@ -396,6 +435,17 @@ var BELAHMA = window.BELAHMA;
     document.body.classList.add('lock');
     state.sending = false;
     afterCartChange();
+  }
+
+  function cartError(msg) {
+    const el = document.getElementById('custerr');
+    if (!el) { toast(msg); return; }
+    el.textContent = msg;
+    el.hidden = false;
+  }
+  function clearCartError() {
+    const el = document.getElementById('custerr');
+    if (el) { el.hidden = true; el.textContent = ''; }
   }
 
   function toast(msg) {
@@ -486,6 +536,8 @@ var BELAHMA = window.BELAHMA;
 
     document.addEventListener('input', e => {
       if (e.target.id === 'search') { state.query = e.target.value; renderSections(); }
+      if (e.target.id === 'custname') { state.custName = e.target.value; clearCartError(); }
+      if (e.target.id === 'custphone') { state.custPhone = e.target.value; clearCartError(); }
       if (e.target.hasAttribute('data-dnote') && state.detail) state.detail.note = e.target.value;
     });
 
