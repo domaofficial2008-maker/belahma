@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
-import * as sound from '../lib/sound'
 
 
 export function Hero() {
@@ -9,7 +8,6 @@ export function Hero() {
   const [videosReady, setVideosReady] = useState(false)
   const embersRef = useRef<HTMLVideoElement>(null)
   const grillRef = useRef<HTMLVideoElement>(null)
-  const [soundOn, setSoundOn] = useState(false)
   const section = useRef<HTMLElement>(null)
   // ?p=0.42 freezes the sequence at a point, for screenshots only
   const forced = useMemo(() => {
@@ -44,13 +42,6 @@ export function Hero() {
       if (raf) cancelAnimationFrame(raf)
     }
   }, [forced])
-
-  const toggleSound = useCallback(() => {
-    if (sound.isPlaying()) { sound.stop(); setSoundOn(false) }
-    else { sound.start(); setSoundOn(true) }
-  }, [])
-
-  useEffect(() => () => sound.stop(), [])
 
   const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
   const embersOpacity = clamp01(Math.min((progress - 0.1) / 0.08, (0.56 - progress) / 0.08))
@@ -119,7 +110,14 @@ export function Hero() {
           ) : null}
         </div>
 
-        <div className="hero-brand" style={{ transform: `scale(${beat >= 4 ? 1.08 : 1})` }}>
+        <div
+          className="hero-brand"
+          style={{
+            transform: `scale(${beat >= 4 ? 1.08 : 1})`,
+            opacity: beat === 2 || beat === 3 ? 0 : 1,
+            transition: 'opacity .45s ease',
+          }}
+        >
           <img
             src={import.meta.env.BASE_URL + 'brand/emblem.svg'}
             alt=""
