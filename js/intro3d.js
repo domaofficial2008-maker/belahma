@@ -84,15 +84,22 @@ const COAL_FRAG = NOISE + `
 uniform float uTime, uHeat;
 varying vec2 vUv;
 void main(){
-  vec2 uv = vUv*9.0;
-  float n = fbm3(vec3(uv, uTime*0.06));
-  float c = fbm3(vec3(uv*2.6 + n*0.7, uTime*0.10));
-  float crack = smoothstep(0.035, 0.0, abs(c - 0.5));
-  float glow = smoothstep(0.35, 0.9, n*0.6+c*0.6+0.5);
-  vec3 col = vec3(0.045,0.038,0.034) * (0.5+n);
-  vec3 hot = mix(vec3(1.0,0.22,0.03), vec3(1.0,0.72,0.26), pow(glow,1.6));
-  col += hot * (crack*1.15 + glow*0.35) * uHeat;
-  float edge = smoothstep(0.0,0.16,vUv.x)*smoothstep(1.0,0.84,vUv.x)*smoothstep(0.0,0.16,vUv.y)*smoothstep(1.0,0.84,vUv.y);
+  vec2 uv = vUv * 9.0;
+  float n  = fbm3(vec3(uv, uTime*0.05));
+  float n2 = fbm3(vec3(uv*2.1 + n*0.9, uTime*0.07));
+  float ridge = abs(n2);
+  float seam  = 1.0 - smoothstep(0.006, 0.038, ridge);      // thin glowing crack lines
+  float chunk = smoothstep(0.03, 0.26, ridge);              // the faces of the chunks
+  vec3 base = mix(vec3(0.010,0.009,0.008), vec3(0.052,0.040,0.034), chunk * (0.55 + n*0.8));
+  // heat pools toward the middle of the bed and drops off at the edges
+  float rad = length(vUv - 0.5) * 1.5;
+  float heat = uHeat * (0.30 + 0.70 * smoothstep(1.0, 0.15, rad));
+  vec3 hot = mix(vec3(1.0,0.16,0.02), vec3(1.0,0.62,0.20), pow(clamp(n*0.5+0.5,0.0,1.0), 1.6));
+  vec3 col = base;
+  float patch = smoothstep(0.30, 0.80, fbm3(vec3(uv*0.30, 3.0)));
+  col += hot * (seam * 0.50 + pow(seam, 3.0) * 0.65) * heat * (0.25 + 0.95 * patch);
+  col += hot * 0.03 * heat * clamp(0.55 + 0.45 * n, 0.0, 1.0);
+  col += hot * 0.02 * heat * smoothstep(0.35, 1.0, n2);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -244,6 +251,7 @@ export function createIntro(opts) {
   if (opts.canvas) opts.canvas.style.display = 'none';
   host.insertBefore(canvas, opts.canvas || null);
   const mobile = !!opts.mobile;
+  const NO = (() => { const m = /[?&]no=([a-z,]+)/.exec(location.search); return m ? m[1].split(',') : []; })();
   const freeze = (() => { const m = /[?&]t=([0-9.]+)/.exec(location.search); return m ? Math.min(0.999, parseFloat(m[1])) : null; })();
   const W = () => canvas.clientWidth || window.innerWidth;
   const H = () => canvas.clientHeight || window.innerHeight;
@@ -322,7 +330,7 @@ export function createIntro(opts) {
   let bokeh = null;
   if (composer && !mobile) {
     try {
-      bokeh = new BokehPass(scene, cam, { focus: 34.0, aperture: 0.00055, maxblur: 0.006 });
+      bokeh = new BokehPass(scene, cam, { focus: 20.0, aperture: 0.0012, maxblur: 0.010 });
       composer.insertPass(bokeh, 1);
     } catch (e) { bokeh = null; }
   }
@@ -368,6 +376,7 @@ export function createIntro(opts) {
   const embers = points(mobile ? 320 : 900, 13, 0xffd28a, 0xff4a08, 64);
   const sparks = points(mobile ? 120 : 340, 6, 0xfff0d0, 0xff7a1a, 42);
   scene.add(embers, sparks);
+  if (NO.includes('embers')) { embers.visible = false; sparks.visible = false; }
 
   /* ---------- fire billboards ---------- */
   const fireMat = () => new THREE.ShaderMaterial({
@@ -385,7 +394,18 @@ export function createIntro(opts) {
     const z = near ? -2.6 - i * 1.5 : -9 - Math.random() * 16;
     mesh.position.set((Math.random() - 0.5) * (near ? 9 : 30), h / 2 - 0.2, z);
     mesh.userData = { ph: Math.random() * 6.28, h };
-    fires.push(mesh); scene.add(mesh);
+    fires.push(mesh); if (!NO.includes('fire')) scene.add(mesh);
+  }
+
+  // flames licking up between the bars (fixed: they are meant to be close to the lens at the grill beat)
+  const grateFires = [];
+  for (let i = 0; i < (mobile ? 3 : 5); i++) {
+    const m = fireMat();
+    const w = 2.2 + Math.random() * 1.6, h = 3.4 + Math.random() * 2.4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+    mesh.position.set(-6 + i * 3.0 + (Math.random() - 0.5) * 1.2, 1.0 + h / 2, -12.6 - Math.random() * 2.0);
+    mesh.userData = { ph: Math.random() * 6.28, h, fixed: true };
+    grateFires.push(mesh); if (!NO.includes('fire')) scene.add(mesh);
   }
 
   /* ---------- smoke volume ---------- */
@@ -401,7 +421,7 @@ export function createIntro(opts) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s, s), m);
     mesh.position.set((Math.random() - 0.5) * 26, 7 + Math.random() * 9, -8 - Math.random() * 20);
     mesh.userData = { ph: Math.random() * 6.28 };
-    smokes.push(mesh); scene.add(mesh);
+    smokes.push(mesh); if (!NO.includes('smoke')) scene.add(mesh);
   }
 
   /* ---------- grill: coal bed + bars + meat ---------- */
@@ -410,24 +430,45 @@ export function createIntro(opts) {
   const coal = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), coalMat);
   coal.rotation.x = -Math.PI / 2; coal.position.y = 0.05; grill.add(coal);
 
-  const NCOAL = mobile ? 110 : 240;
-  const coalGeo = new THREE.IcosahedronGeometry(0.34, 1);
-  const coalInst = new THREE.InstancedMesh(coalGeo, new THREE.MeshBasicMaterial({ toneMapped: false }), NCOAL);
+  const NCOAL = mobile ? 90 : 170;
+  const coalGeo = new THREE.IcosahedronGeometry(0.30, 1);
+  const coalMatX = new THREE.ShaderMaterial({
+    uniforms: { uHeat: { value: 0 }, uTime: { value: 0 } },
+    vertexShader: `attribute float aHot; varying float vHot; varying vec3 vN; varying vec3 vV;
+      void main(){ vHot = aHot; vec4 wp = modelMatrix * instanceMatrix * vec4(position,1.0);
+        vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        vV = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform float uHeat, uTime; varying float vHot; varying vec3 vN; varying vec3 vV;
+      void main(){
+        float facing = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
+        vec3 charcoal = mix(vec3(0.012,0.010,0.009), vec3(0.042,0.033,0.028), facing);
+        vec3 emberCol = mix(vec3(0.85,0.10,0.02), vec3(1.0,0.55,0.14), vHot);
+        // heat lives in the crevices (faces turned away from the camera) and on the hottest chunks
+        float crevice = 1.0 - facing;
+        float glow = (vHot * 0.85 + crevice * 0.35 * vHot) * uHeat;
+        vec3 col = charcoal + emberCol * glow * (1.4 + 0.25 * sin(uTime * 3.1 + vHot * 40.0));
+        gl_FragColor = vec4(col, 1.0);
+      }`
+  });
+  const coalInst = new THREE.InstancedMesh(coalGeo, coalMatX, NCOAL);
   {
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), col = new THREE.Color();
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    const hot = new Float32Array(NCOAL);
     for (let i = 0; i < NCOAL; i++) {
       const x = (Math.random() - 0.5) * 26, z = (Math.random() - 0.5) * 16;
-      sc.set(0.5 + Math.random() * 0.8, 0.3 + Math.random() * 0.5, 0.5 + Math.random() * 0.8);
+      sc.set(0.34 + Math.random() * 0.55, 0.16 + Math.random() * 0.3, 0.34 + Math.random() * 0.55);
       q.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3));
-      m4.compose(new THREE.Vector3(x, 0.10 + Math.random() * 0.16, z), q, sc);
+      m4.compose(new THREE.Vector3(x, 0.04 + Math.random() * 0.10, z), q, sc);
       coalInst.setMatrixAt(i, m4);
-      const hot = Math.pow(Math.random(), 3.0);
-      col.setRGB(0.035 + hot * 0.85, 0.010 + hot * 0.26, 0.004 + hot * 0.035);
-      coalInst.setColorAt(i, col);
+      // most chunks are cold charcoal; the heat is carried by the seams in the bed shader
+      const r = Math.random();
+      hot[i] = r > 0.93 ? 0.70 + Math.random() * 0.25 : (r > 0.80 ? 0.14 + Math.random() * 0.16 : 0.0);
     }
-    coalInst.instanceMatrix.needsUpdate = true; if (coalInst.instanceColor) coalInst.instanceColor.needsUpdate = true;
+    coalGeo.setAttribute('aHot', new THREE.InstancedBufferAttribute(hot, 1));
+    coalInst.instanceMatrix.needsUpdate = true;
   }
-  grill.add(coalInst);
+  if (!NO.includes('coal')) grill.add(coalInst);
 
   const barTex = TX('assets/tex/steel_color.jpg', true, 1, 6);
   const barNrm = TX('assets/tex/steel_normal.jpg', false, 1, 6);
@@ -611,8 +652,32 @@ export function createIntro(opts) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 8.2), winMat);
     w.position.set(x, 5.2, 0.72); facade.add(w);
   });
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 8.6), new THREE.MeshStandardMaterial({ map: TX('assets/tex/wood_color.jpg', true, 1, 2), color: 0x2a1c12, roughness: 0.55, metalness: 0.25, emissive: 0xff6a1e, emissiveIntensity: 0.12 }));
-  door.position.set(0, 4.4, 0.76); facade.add(door);
+  const doorWood = new THREE.MeshStandardMaterial({
+    map: TX('assets/tex/wood_color.jpg', true, 1.4, 3), normalMap: TX('assets/tex/wood_normal.jpg', false, 1.4, 3),
+    normalScale: new THREE.Vector2(1.3, 1.3), color: 0x3a2416, roughness: 0.62, metalness: 0.12, envMapIntensity: 0.5
+  });
+  const doorGroup = new THREE.Group(); doorGroup.position.set(0, 4.4, 0.70); facade.add(doorGroup);
+  // recess: a dark box behind the opening so the doorway has depth
+  const recess = new THREE.Mesh(new THREE.BoxGeometry(6.2, 9.0, 0.9), new THREE.MeshStandardMaterial({ color: 0x120d09, roughness: 0.9 }));
+  recess.position.set(0, 0, -0.55); doorGroup.add(recess);
+  // two leaves with inset panels
+  [-1, 1].forEach(side => {
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.55, 8.4, 0.16), doorWood);
+    leaf.position.set(side * 1.32, 0, 0); doorGroup.add(leaf);
+    [[2.3, 2.2, 1.6], [-0.2, 2.6, 1.2], [-2.6, 2.2, 1.6]].forEach(([y, ph, pw]) => {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, 0.06), new THREE.MeshStandardMaterial({
+        map: TX('assets/tex/wood_color.jpg', true, 0.8, 1.6), normalMap: TX('assets/tex/wood_normal.jpg', false, 0.8, 1.6),
+        color: 0x2e1c11, roughness: 0.7, metalness: 0.1
+      }));
+      panel.position.set(side * 1.32, y, 0.10); doorGroup.add(panel);
+    });
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.5, 10), new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1.0, roughness: 0.3, envMapIntensity: 1.2 }));
+    handle.position.set(side * 0.42, -0.2, 0.18); doorGroup.add(handle);
+  });
+  // light escaping through the door gap
+  const gap = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 8.2), new THREE.MeshBasicMaterial({ color: 0xffb877, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  gap.position.set(0, 0, 0.12); doorGroup.add(gap);
+  const door = doorGroup;
   const doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 7.6), new THREE.MeshBasicMaterial({ color: 0xffb066, transparent: true, opacity: 0.22 }));
   doorGlow.position.set(0, 4.2, 0.80); facade.add(doorGlow);
 
@@ -725,9 +790,17 @@ export function createIntro(opts) {
     const fireI = seg(t, 0.10, 0.34) * (1 - seg(t, 0.80, 0.92));
     fires.forEach(f => {
       f.material.uniforms.uTime.value = el + f.userData.ph;
-      f.material.uniforms.uInt.value = fireI * (0.75 + 0.25 * Math.sin(el * 2.3 + f.userData.ph));
+      const fdist = f.position.distanceTo(cam.position);
+      const nearFade = seg(fdist, 5.0, 12.0);          // 0 when the plane is almost on the lens
+      f.material.uniforms.uInt.value = fireI * (0.75 + 0.25 * Math.sin(el * 2.3 + f.userData.ph)) * nearFade;
       f.rotation.y = Math.atan2(cam.position.x - f.position.x, cam.position.z - f.position.z);
       f.position.y = f.userData.h / 2 - 0.2 + Math.sin(el * 2.0 + f.userData.ph) * 0.10;
+    });
+
+    grateFires.forEach(f => {
+      f.material.uniforms.uTime.value = el + f.userData.ph;
+      f.material.uniforms.uInt.value = seg(t, 0.26, 0.44) * (1 - seg(t, 0.80, 0.90)) * (0.55 + 0.45 * Math.sin(el * 3.1 + f.userData.ph));
+      f.rotation.y = Math.atan2(cam.position.x - f.position.x, cam.position.z - f.position.z);
     });
 
     const smokeI = seg(t, 0.06, 0.30) * (1 - seg(t, 0.84, 0.96));
@@ -741,7 +814,8 @@ export function createIntro(opts) {
     coalMat.uniforms.uTime.value = el;
     coalMat.uniforms.uHeat.value = seg(t, 0.18, 0.40) * (1 - seg(t, 0.86, 0.97));
     meats.forEach(m => { m.visible = t > 0.30; });
-    coalInst.material.color.setScalar(0.78 + 0.12 * Math.sin(el * 5.1) + 0.07 * Math.sin(el * 2.3));
+    coalMatX.uniforms.uHeat.value = seg(t, 0.16, 0.38) * (1 - seg(t, 0.84, 0.96));
+    coalMatX.uniforms.uTime.value = el;
     grillLight.intensity = 34 * seg(t, 0.18, 0.42) * (1 - seg(t, 0.86, 0.98)) * (0.9 + 0.1 * Math.sin(el * 7));
 
     // emblem assembly
@@ -778,6 +852,11 @@ export function createIntro(opts) {
     asphaltMat.uniforms.uTime.value = el;
     asphaltMat.uniforms.uInt.value = seg(t, 0.88, 1.0);
 
+    if (bokeh && bokeh.uniforms) {
+      const fFac = seg(t, 0.84, 0.95);
+      bokeh.uniforms['focus'].value = lerp(9.0, 34.0, fFac);      // near the grill -> deep in the street
+      bokeh.uniforms['aperture'].value = lerp(0.0022, 0.0011, fFac);
+    }
     if (finalPass) { finalPass.uniforms.uTime.value = el; }
     if (bloom) { bloom.strength = (mobile ? 0.62 : 0.85) * (0.6 + 0.4 * Math.max(fireI, fac)); }
     window.__i3t = t;
