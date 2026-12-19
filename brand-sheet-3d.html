@@ -7,6 +7,7 @@
 <style>
   html, body { margin: 0; padding: 0; background: #0a0806; }
   canvas#sheet { display: block; width: 100%; height: auto; max-width: 1200px; margin: 0 auto; }
+  html.full canvas#sheet { max-width: none; }
 </style>
 <script type="importmap">
 {
@@ -19,6 +20,7 @@
 </head>
 <body>
 <canvas id="sheet"></canvas>
-<script type="module" src="brand/sheet3d.js?v=11"></script>
+<script>if (new URLSearchParams(location.search).has("full")) document.documentElement.classList.add("full");</script>
+<script type="module" src="brand/sheet3d.js?v=12"></script>
 </body>
 </html>
