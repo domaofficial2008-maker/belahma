@@ -1,0 +1,17 @@
+import { Canvas } from '@react-three/fiber'
+import { Beat01 } from './Beat01'
+
+type Props = { progress: number; embers: number; dpr: [number, number] }
+
+export default function Scene({ progress, embers, dpr }: Props) {
+  return (
+    <Canvas
+      dpr={dpr}
+      gl={{ antialias: true, powerPreference: 'high-performance', alpha: false }}
+      camera={{ position: [0, 2.2, 9], fov: 42, near: 0.1, far: 60 }}
+      frameloop="always"
+    >
+      <Beat01 progress={progress} embers={embers} />
+    </Canvas>
+  )
+}
