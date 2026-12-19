@@ -85,14 +85,28 @@ var BELAHMA = window.BELAHMA;
     r.setProperty('--c2-soft', 'hsla(' + Math.round(p.b.h) + ',85%,60%,.13)');
   }
 
-  /* ---------- open / closed ---------- */
+  /* ---------- open / closed (مصدر واحد للحالة في كل الصفحة) ---------- */
+  const toMin = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  function nowMinutes(tz) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz || (BELAHMA.config && BELAHMA.config.timezone) || 'Africa/Cairo',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }).formatToParts(new Date());
+      const h = Number((parts.find(p => p.type === 'hour') || {}).value);
+      const m = Number((parts.find(p => p.type === 'minute') || {}).value);
+      if (!isNaN(h) && !isNaN(m)) return h * 60 + m;
+    } catch (e) { /* متصفح قديم؟ نرجع لساعة الجهاز */ }
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  }
+  /* المواعيد من settings.hours — بتعدّي نص الليل (12:00 → 02:00) */
   function openStatus(s) {
-    const now = new Date();
-    const mins = now.getHours() * 60 + now.getMinutes();
-    const toMin = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+    s = s || (state.menu && state.menu.settings) || {};
     const o = toMin(s.hours && s.hours.open), c = toMin(s.hours && s.hours.close);
-    if (o == null || c == null) return { open: true, text: '' };
-    const open = c > o ? (mins >= o && mins < c) : (mins >= o || mins < c);
+    if (o == null || c == null) return { open: true, at: '' };
+    const mins = nowMinutes(s.timezone);
+    const open = o === c ? true : (c > o ? (mins >= o && mins < c) : (mins >= o || mins < c));
     return { open: open, at: open ? (s.hours.close) : (s.hours.open) };
   }
 
@@ -321,6 +335,7 @@ var BELAHMA = window.BELAHMA;
     const keys = Object.keys(state.cart);
     const fee = state.table ? 0 : Number((state.menu.settings.delivery_fee || 0));
     const sub = cartTotal();
+    const os = openStatus();
     const lines = keys.map(k => {
       const l = state.cart[k], it = state.menu.items.find(i => i.id === l.itemId);
       if (!it) return '';
@@ -361,7 +376,9 @@ var BELAHMA = window.BELAHMA;
           <div class="c-row"><span>${t('delivery')}</span><span class="money">${fee ? money(fee) : '—'}</span></div>
           <div class="c-row total"><span>${t('total')}</span><span class="money">${money(sub + fee)} ${esc(cur())}</span></div>
         </div>
-        <div class="c-foot"><button class="btn" data-act="submit" ${keys.length ? '' : 'disabled'}>
+        <div class="c-foot">
+          ${os.open ? '' : `<div class="c-closed">🔒 ${esc(t('closedOrder', { t: os.at }))}</div>`}
+          <button class="btn" data-act="submit" ${keys.length && os.open ? '' : 'disabled'}>
           ${state.sending ? t('sending') : t('sendOrder')}</button></div>
       </div>`;
     $('#sheet').classList.add('on');
@@ -370,6 +387,9 @@ var BELAHMA = window.BELAHMA;
 
   async function submitOrder() {
     if (state.sending) return;
+    // بره مواعيد المطعم مفيش طلبات — والسيرفر بيرفض كمان
+    const os = openStatus();
+    if (!os.open) { openCart(); toast(t('closedOrder', { t: os.at })); return; }
     const noteEl = document.getElementById('cartnote');
     if (noteEl) state.note = noteEl.value;
     const nameEl = document.getElementById('custname');
@@ -592,6 +612,15 @@ var BELAHMA = window.BELAHMA;
     });
     document.getElementById('netbar').hidden = !BELAHMA.store.offline;
     if (BELAHMA.store.mode === 'supabase') BELAHMA.store.watch();
+    // لو الصفحة مفتوحة وعدّت ساعة الفتح/القفل، الحالة تتحدث لوحدها
+    state.openNow = openStatus().open;
+    setInterval(() => {
+      const now = openStatus().open;
+      if (now === state.openNow) return;
+      state.openNow = now;
+      renderTop();
+      if (document.getElementById('cartnote')) openCart();
+    }, 60000);
     const loader = $('#loader');
     setTimeout(() => { loader.classList.add('gone'); document.body.classList.remove('lock'); }, 650);
   }

@@ -94,6 +94,7 @@ BELAHMA.store = (function () {
       location_ar: r.location_ar || '', location_en: r.location_en || '',
       maps_url: r.maps_url || null, phone: r.phone || '', whatsapp: r.whatsapp || '',
       social: r.social || {}, hours: r.hours || BELAHMA.seed.settings.hours,
+      timezone: r.timezone || cfg.timezone || 'Africa/Cairo',
       weekly_hours: r.weekly_hours || {}, holidays: r.holidays || [], temp_closed: !!r.temp_closed,
       currency: r.currency || BELAHMA.seed.settings.currency,
       delivery_fee: Number(r.delivery_fee || 0),

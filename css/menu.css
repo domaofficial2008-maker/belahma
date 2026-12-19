@@ -260,3 +260,8 @@
   .hero{padding:44px 34px 38px}
   .cats{top:66px}
 }
+
+/* مقفول: الطلب ممنوع بره المواعيد */
+.c-foot .btn[disabled]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.c-closed{margin-bottom:10px;padding:11px 13px;border-radius:13px;font-size:13px;font-weight:700;line-height:1.5;
+  color:#ffd08a;background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.28);text-align:center}
