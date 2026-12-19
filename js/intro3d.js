@@ -213,7 +213,7 @@ export function createIntro(opts) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.6));
   renderer.setSize(W(), H(), false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.95;
   renderer.setClearColor(0x050403, 1);
 
   const scene = new THREE.Scene();
@@ -226,7 +226,7 @@ export function createIntro(opts) {
   try {
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, cam));
-    bloom = new UnrealBloomPass(new THREE.Vector2(W(), H()), mobile ? 0.62 : 0.85, 0.75, 0.58);
+    bloom = new UnrealBloomPass(new THREE.Vector2(W(), H()), mobile ? 0.45 : 0.56, 0.70, 0.64);
     composer.addPass(bloom);
     finalPass = new ShaderPass({
       uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.032 }, uVig: { value: 0.85 }, uAber: { value: 0.0016 } },
@@ -427,9 +427,9 @@ export function createIntro(opts) {
     { t: 0.16, p: [0, 1.5, 8.6], l: [0, 0.9, 0.0] },
     { t: 0.32, p: [0, 2.4, 1.4], l: [0, 1.6, -8.0] },
     { t: 0.44, p: [0, 4.6, -4.0], l: [0, 1.4, -10.0] },
-    { t: 0.55, p: [1.6, 3.4, -6.6], l: [0, 1.4, -10.4] },
-    { t: 0.64, p: [0.4, 3.0, -6.6], l: [0, 1.8, -10.4] },
-    { t: 0.74, p: [0, 4.2, -6.2], l: [0, 5.6, -11.5] },
+    { t: 0.55, p: [1.9, 3.9, -7.2], l: [0, 1.6, -10.6] },
+    { t: 0.64, p: [0.6, 3.7, -7.4], l: [0, 1.9, -10.6] },
+    { t: 0.74, p: [0, 4.4, -7.0], l: [0, 5.6, -11.5] },
     { t: 0.86, p: [0, 4.6, -3.0], l: [0, 5.8, -12.0] },
     { t: 1.00, p: [0, 4.4, 8.5], l: [0, 8.4, -30.0] }
   ];
